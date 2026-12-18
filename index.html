@@ -1,175 +1,702 @@
-<!doctype html>
+
+<!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
+<meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Toltu vs Robsan Online</title>
+<title>TOLTU VS ROBSAN | CYBER ARENA V2</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#050817;color:#fff;font-family:Arial,sans-serif;text-align:center}
-header{padding:16px 8px}h1{margin:0;color:#00eaff;text-shadow:0 0 18px #008cff;font-size:clamp(25px,6vw,42px)}
-.sub{color:#a9c5e8;font-size:11px;letter-spacing:3px;margin-top:6px}
-main{max-width:900px;margin:auto;padding:10px}
-.card{background:#101a34;border:1px solid #294b78;border-radius:14px;padding:14px;margin:10px 0}
-input{width:min(100%,260px);padding:13px;border-radius:9px;border:1px solid #49648e;background:#071126;color:white;font-size:16px;margin:5px}
-button{border:0;border-radius:9px;padding:12px 16px;margin:4px;background:#00cfff;color:#03101d;font-weight:bold;font-size:14px}
-button:disabled{opacity:.45}button.alt{background:#263e69;color:white}button.hit{background:#a72c58;color:white}
-#status{color:#ffe16b;font-weight:bold;min-height:24px}
-#roomCode{font-size:32px;color:#00f5ff;letter-spacing:7px;font-weight:bold}
-canvas{width:100%;height:auto;background:#0b1430;border:2px solid #00dfff;border-radius:12px;display:block}
-.hud{display:flex;gap:12px}.player{width:50%;text-align:left}.player:last-child{text-align:right}
-.bar{height:14px;background:#29334c;border-radius:20px;overflow:hidden;margin:5px 0}.fill{height:100%;width:100%}
-#h0{background:linear-gradient(90deg,#078cff,#00f5ff)}#h1{background:linear-gradient(90deg,#ff315e,#ffb13b)}
-.controls{display:grid;grid-template-columns:1fr 1fr;gap:8px}.controls .card{margin:5px 0;padding:9px}
-.controls button{min-width:55px;touch-action:none;user-select:none}
-small{color:#9bb2d5}
+*{box-sizing:border-box}
+body{margin:0;background:#030612;color:white;font-family:Arial,sans-serif;overflow-x:hidden}
+button,input{font:inherit}
+button{border:0;border-radius:10px;padding:12px 17px;background:#00dfff;color:#00101c;font-weight:900;cursor:pointer;transition:.15s}
+button:hover{filter:brightness(1.2);transform:translateY(-2px)}
+button:disabled{opacity:.4;cursor:not-allowed}
+input{padding:13px;border-radius:10px;border:1px solid #31557e;background:#071329;color:white;outline:none;width:min(100%,270px);margin:5px}
+header{text-align:center;padding:18px 8px 10px}
+h1{margin:0;font-size:clamp(27px,6vw,48px);color:#00eaff;text-shadow:0 0 25px #008cff}
+.sub{font-size:10px;letter-spacing:4px;color:#9bb8dc;margin-top:8px}
+main{width:min(100%,1000px);margin:auto;padding:10px}
+.card{background:linear-gradient(145deg,#111d39,#080f22);border:1px solid #28456d;border-radius:15px;padding:15px;margin:10px 0;box-shadow:0 10px 35px #0008}
 .hidden{display:none!important}
-@media(max-width:500px){.controls button{padding:13px 9px;font-size:12px}.card{padding:10px}}
+#status,#gameStatus{color:#ffe17a;min-height:24px;padding:8px}
+#roomCode{font-size:35px;color:#00f5ff;letter-spacing:8px;font-weight:900}
+button.alt{background:#263d63;color:white}
+button.red{background:#e83d69;color:white}
+button.green{background:#36e5a1;color:#001b13}
+.topline{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center}
+.hud{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.player{text-align:left}
+.player:last-child{text-align:right}
+.player b{font-size:14px}
+.bar{height:13px;background:#26324c;border-radius:20px;overflow:hidden;margin:7px 0}
+.fill{height:100%;width:100%;transition:width .12s}
+#h0{background:linear-gradient(90deg,#078cff,#00f5ff)}
+#h1{background:linear-gradient(90deg,#ff315e,#ffb13b)}
+#e0{background:#00cfff}
+#e1{background:#ff759c}
+canvas{display:block;width:100%;height:auto;border:2px solid #00dfff;border-radius:13px;background:#07132d;box-shadow:0 0 25px #00bfff35;touch-action:none}
+.info{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;color:#9bb8dc;font-size:12px;margin:8px 0}
+.controls{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.controls .card{margin:0;padding:10px}
+.controls button{margin:3px;min-width:52px;touch-action:none;user-select:none;-webkit-user-select:none}
+.controls button:active{transform:scale(.94);filter:brightness(1.5)}
+.controls h3{margin:5px}
+.small{font-size:11px;color:#9bb8dc}
+#overlay{position:fixed;inset:0;background:#020613eF;z-index:10;display:flex;align-items:center;justify-content:center;padding:20px}
+#overlayBox{width:min(420px,100%);background:#101d3a;border:1px solid #00dfff;border-radius:18px;padding:25px;text-align:center;box-shadow:0 0 50px #008cff55}
+#overlayTitle{font-size:32px;color:#00eaff}
+#countdown{font-size:60px;color:#ffe16b;font-weight:900}
+#fps{color:#55f5b5}
+@media(max-width:550px){
+ main{padding:6px}
+ .card{padding:10px}
+ .controls button{padding:12px 8px;font-size:11px;min-width:45px}
+ .sub{letter-spacing:2px}
+}
 </style>
 </head>
 <body>
-<header><h1>⚡ TOLTU VS ROBSAN ⚡</h1><div class="sub">ONLINE CYBER ARENA • 1 VS 1</div></header>
+
+<header>
+<h1>⚡ TOLTU VS ROBSAN ⚡</h1>
+<div class="sub">NEXT GENERATION CYBER ARENA • ONLINE 1 VS 1</div>
+</header>
+
 <main>
 <section id="lobby" class="card">
- <h2>Play online with a friend</h2>
- <input id="name" maxlength="16" placeholder="Your player name" value="Toltu">
- <div><button id="create">CREATE ROOM</button></div>
- <div style="margin:12px;color:#9bb2d5">— OR JOIN A FRIEND —</div>
- <input id="code" maxlength="6" placeholder="ROOM CODE">
- <button id="join" class="alt">JOIN ROOM</button>
- <div id="roomCode"></div>
- <div id="status">Create a room and send the code to your friend.</div>
+<h2>ENTER THE ARENA</h2>
+<p class="small">Create a room or join your friend's room.</p>
+<input id="name" maxlength="16" placeholder="Your player name" value="Toltu">
+<br>
+<button id="create">CREATE ROOM</button>
+<div style="margin:16px;color:#8daaca">OR JOIN A FRIEND</div>
+<input id="code" maxlength="6" placeholder="ROOM CODE">
+<button id="join" class="alt">JOIN ROOM</button>
+<div id="roomCode"></div>
+<div id="status">Connecting to server...</div>
+<div class="small">Share your room code with your friend.</div>
 </section>
+
 <section id="gameArea" class="hidden">
- <div class="hud">
-  <div class="player"><b id="name0" style="color:#00eaff">PLAYER 1</b><div class="bar"><div id="h0" class="fill"></div></div></div>
-  <div class="player"><b id="name1" style="color:#ff6688">PLAYER 2</b><div class="bar"><div id="h1" class="fill"></div></div></div>
- </div>
- <canvas id="arena" width="900" height="440"></canvas>
- <div id="gameStatus" style="padding:10px;color:#ffe16b">Waiting for opponent...</div>
- <div class="controls">
-  <div class="card"><b style="color:#00eaff">PLAYER 1</b><br>
-   <button data-k="left">◀</button><button data-k="right">▶</button><button data-k="jump">JUMP</button><br>
-   <button data-k="punch" class="hit">PUNCH</button><button data-k="blast" class="alt">BLAST</button><button data-k="shield" class="alt">SHIELD</button>
-  </div>
-  <div class="card"><b style="color:#ff6688">PLAYER 2</b><br>
-   <small>Use your own phone's controls</small><br>
-   <button disabled>REMOTE PLAYER</button>
-  </div>
- </div>
- <button id="leave" class="alt">LEAVE MATCH</button>
+<div class="topline">
+<div><b>CYBER ARENA V2</b><div class="small" id="connection">Connecting...</div></div>
+<div class="small">FPS: <span id="fps">0</span></div>
+<div>
+<button id="pause" class="alt">PAUSE</button>
+<button id="sound" class="alt">SOUND ON</button>
+</div>
+</div>
+
+<div class="card">
+<div class="hud">
+<div class="player">
+<b id="name0" style="color:#00eaff">PLAYER 1</b>
+<div class="bar"><div id="h0" class="fill"></div></div>
+<div class="bar"><div id="e0" class="fill"></div></div>
+</div>
+<div class="player">
+<b id="name1" style="color:#ff6688">PLAYER 2</b>
+<div class="bar"><div id="h1" class="fill"></div></div>
+<div class="bar"><div id="e1" class="fill"></div></div>
+</div>
+</div>
+<div class="info">
+<span id="round">ROUND 1</span>
+<span id="timer">TIME 90</span>
+<span id="score">0 - 0</span>
+</div>
+<canvas id="arena" width="1000" height="500"></canvas>
+<div id="gameStatus">Waiting for opponent...</div>
+</div>
+
+<div class="controls">
+<div class="card">
+<h3 style="color:#00eaff">PLAYER 1</h3>
+<div class="small">WASD / Arrow keys • F G H J</div>
+<button data-k="left">◀ LEFT</button>
+<button data-k="right">RIGHT ▶</button>
+<button data-k="jump">JUMP</button>
+<button data-k="dash">DASH</button>
+<br>
+<button data-k="punch" class="red">PUNCH</button>
+<button data-k="blast" class="alt">BLAST</button>
+<button data-k="shield" class="alt">SHIELD</button>
+<button data-k="ultimate" class="green">SPECIAL</button>
+</div>
+
+<div class="card">
+<h3 style="color:#ff6688">PLAYER 2</h3>
+<div class="small">Your friend uses their own phone controls.</div>
+<button disabled>REMOTE PLAYER</button>
+<p class="small">Both players control their own character.</p>
+</div>
+</div>
+
+<div class="card">
+<b>GAME INFORMATION</b>
+<p class="small">PUNCH: close-range attack. BLAST: energy attack. SHIELD: temporary protection. SPECIAL: powerful energy move. DASH: quick movement.</p>
+<button id="leave" class="alt">LEAVE MATCH</button>
+</div>
 </section>
-<p><small>Internet connection required. Share the room code with your friend.</small></p>
 </main>
+
+<div id="overlay" class="hidden">
+<div id="overlayBox">
+<div id="overlayTitle">READY?</div>
+<p id="overlayText">Prepare for battle.</p>
+<div id="countdown"></div>
+<button id="overlayButton">CONTINUE</button>
+</div>
+</div>
+
 <script src="/socket.io/socket.io.js"></script>
 <script>
-const socket=io();
+"use strict";
+
+/* CONNECTION */
+const socket=io({transports:["websocket","polling"],reconnection:true});
 const $=id=>document.getElementById(id);
-let mySlot=null,room=null,players=[],game=null,keys={},lastSend=0;
-const canvas=$("arena"),ctx=canvas.getContext("2d");
-function say(t){$("status").textContent=t}
-function showGame(){ $("lobby").classList.add("hidden");$("gameArea").classList.remove("hidden"); }
-function createFighters(){
- return [
-  {x:140,y:0,hp:100,energy:100,face:1,action:"idle",score:0},
-  {x:690,y:0,hp:100,energy:100,face:-1,action:"idle",score:0}
- ];
+const canvas=$("arena");
+const ctx=canvas.getContext("2d");
+
+let room=null;
+let mySlot=null;
+let players=[];
+let game=null;
+let remoteInput={};
+let keys={};
+let paused=false;
+let soundEnabled=true;
+let audio=null;
+let lastTime=0;
+let frameCount=0;
+let fpsTime=0;
+let currentFPS=0;
+let shake=0;
+let particles=[];
+let stars=[];
+let localTimer=90;
+let lastNetwork=0;
+let roundNumber=1;
+let scores=[0,0];
+let countdownActive=false;
+let previousTime=performance.now();
+
+for(let i=0;i<100;i++){
+ stars.push({x:Math.random()*1000,y:Math.random()*500,s:Math.random()*2+0.4,a:Math.random()});
 }
+
+function say(t){$("status").textContent=t}
+function gameSay(t){$("gameStatus").textContent=t}
+function showGame(){
+ $("lobby").classList.add("hidden");
+ $("gameArea").classList.remove("hidden");
+}
+function sound(frequency=350,duration=.06){
+ if(!soundEnabled)return;
+ try{
+  audio=audio||new(window.AudioContext||window.webkitAudioContext)();
+  const o=audio.createOscillator();
+  const g=audio.createGain();
+  o.connect(g);g.connect(audio.destination);
+  o.frequency.value=frequency;
+  g.gain.setValueAtTime(.08,audio.currentTime);
+  g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+duration);
+  o.start();o.stop(audio.currentTime+duration);
+ }catch(e){}
+}
+
+/* PLAYER DATA */
+function makeGame(){
+ return {
+  status:"playing",
+  tick:0,
+  time:90,
+  winner:null,
+  fighters:[
+   {x:180,y:0,vx:0,vy:0,hp:100,energy:100,face:1,action:"idle",cool:0,shield:0,jumps:0,combo:0,comboTime:0,score:0},
+   {x:770,y:0,vx:0,vy:0,hp:100,energy:100,face:-1,action:"idle",cool:0,shield:0,jumps:0,combo:0,comboTime:0,score:0}
+  ]
+ };
+}
+function normalizeGame(s){
+ if(!s||!Array.isArray(s.fighters))return makeGame();
+ if(!s.fighters[0]||!s.fighters[1])return makeGame();
+ return s;
+}
+
+/* ROOM CREATE */
 $("create").onclick=()=>{
  const name=$("name").value.trim()||"Toltu";
+ say("Creating room...");
  socket.emit("room:create",{name},r=>{
-  if(!r.ok)return say(r.error);
-  room=r.code;mySlot=r.slot;$("roomCode").textContent=room;
-  say("Room created! Send this code to your friend.");
-  showGame();$("gameStatus").textContent="Waiting for player 2...";
+  if(!r||!r.ok){say(r?.error||"Could not create room.");return;}
+  room=r.code;
+  mySlot=r.slot;
+  $("roomCode").textContent=room;
+  showGame();
+  gameSay("Waiting for Player 2...");
+  $("connection").textContent="Room created • Share the code";
  });
 };
+
+/* ROOM JOIN */
 $("join").onclick=()=>{
- const name=$("name").value.trim()||"Robsan",code=$("code").value.trim();
+ const name=$("name").value.trim()||"Robsan";
+ const code=$("code").value.trim().toUpperCase();
+ if(!code){say("Enter a room code.");return;}
+ say("Joining room...");
  socket.emit("room:join",{name,code},r=>{
-  if(!r.ok)return say(r.error);
-  room=r.code;mySlot=r.slot;$("roomCode").textContent=room;
-  showGame();$("gameStatus").textContent="Joined! Starting match...";
+  if(!r||!r.ok){say(r?.error||"Could not join room.");return;}
+  room=r.code;
+  mySlot=r.slot;
+  $("roomCode").textContent=room;
+  showGame();
+  gameSay("Joined room. Waiting for match...");
  });
 };
+
+/* SOCKET EVENTS */
+socket.on("connect",()=>{
+ $("connection").textContent="ONLINE";
+ if(!$("gameArea").classList.contains("hidden"))gameSay("Connected to server.");
+});
+socket.on("disconnect",()=>{
+ $("connection").textContent="RECONNECTING...";
+ gameSay("Connection lost. Trying to reconnect...");
+});
+socket.on("connect_error",()=>{
+ $("connection").textContent="CONNECTION ERROR";
+});
+
 socket.on("room:update",r=>{
- players=r.players;
+ players=r.players||[];
  if(players[0])$("name0").textContent=players[0].name;
  if(players[1])$("name1").textContent=players[1].name;
+ if(players.length===2)gameSay("Both players connected!");
 });
-socket.on("game:start",s=>{game=s;showGame();$("gameStatus").textContent="FIGHT!";});
-socket.on("game:state",s=>{if(mySlot===1)game=s;});
-socket.on("game:over",s=>{game=s;$("gameStatus").textContent=(s.winner===null?"Match ended":(players[s.winner]?.name||"Player")+" wins!");});
-socket.on("player:left",()=>{$("gameStatus").textContent="Opponent disconnected.";});
-socket.on("player:input",({slot,input})=>{
- if(mySlot===0&&game){remoteInput=input;}
+
+socket.on("game:start",s=>{
+ game=normalizeGame(s);
+ showGame();
+ gameSay("MATCH STARTED!");
+ startCountdown();
 });
-let remoteInput={};
+
+socket.on("game:state",s=>{
+ if(mySlot===1)game=normalizeGame(s);
+});
+
+socket.on("player:input",data=>{
+ if(mySlot===0&&data){
+  remoteInput=data.input||{};
+ }
+});
+
+socket.on("game:over",s=>{
+ if(s)game=normalizeGame(s);
+ gameSay("MATCH FINISHED!");
+ showOverlay("MATCH FINISHED","The battle is over.","BACK TO GAME");
+});
+
+socket.on("player:left",()=>{
+ gameSay("Your opponent disconnected.");
+});
+
+/* INPUT */
+function readInput(){
+ return {
+  left:!!(keys.left||keys.a||keys.arrowleft),
+  right:!!(keys.right||keys.d||keys.arrowright),
+  jump:!!(keys.jump||keys.w||keys.arrowup||keys[" "]),
+  dash:!!keys.dash,
+  punch:!!(keys.punch||keys.f),
+  blast:!!(keys.blast||keys.g),
+  shield:!!(keys.shield||keys.h),
+  ultimate:!!(keys.ultimate||keys.j)
+ };
+}
+
 document.addEventListener("keydown",e=>{
- if(["ArrowLeft","ArrowRight","ArrowUp"," "].includes(e.key))e.preventDefault();
- keys[e.key.toLowerCase()]=true;
+ const k=e.key.toLowerCase();
+ if(["arrowleft","arrowright","arrowup"," "].includes(k))e.preventDefault();
+ keys[k]=true;
+ if(k==="escape")togglePause();
 });
 document.addEventListener("keyup",e=>keys[e.key.toLowerCase()]=false);
+
 document.querySelectorAll("[data-k]").forEach(b=>{
  const k=b.dataset.k;
- b.addEventListener("pointerdown",e=>{e.preventDefault();keys[k]=true;});
- ["pointerup","pointerleave","pointercancel"].forEach(ev=>b.addEventListener(ev,()=>keys[k]=false));
-});
-function myInput(){
- return {left:!!keys["arrowleft"]||!!keys["a"],right:!!keys["arrowright"]||!!keys["d"],
- jump:!!keys["arrowup"]||!!keys["w"],punch:!!keys["f"],blast:!!keys["g"],
- shield:!!keys["h"],ultimate:!!keys["j"]};
-}
-function updateLocal(){
- if(!game||game.status!=="playing")return;
- const f=game.fighters[mySlot],enemy=game.fighters[1-mySlot],i=myInput();
- if(i.left)f.x-=4;if(i.right)f.x+=4;
- f.x=Math.max(20,Math.min(820,f.x));
- f.face=f.x<enemy.x?1:-1;
- if(i.punch&&Math.abs(f.x-enemy.x)<110){enemy.hp=Math.max(0,enemy.hp-.18);f.action="punch";}
- else if(i.blast&&f.energy>0){f.energy=Math.max(0,f.energy-.2);f.action="blast";if(Math.abs(f.x-enemy.x)<250)enemy.hp=Math.max(0,enemy.hp-.08);}
- else if(i.shield)f.action="shield";
- else f.action=i.jump?"jump":"idle";
- if(i.jump)f.y=-45;else f.y=0;
- if(enemy.hp<=0){game.status="finished";game.winner=mySlot;}
- game.tick++;
-}
-function draw(){
- ctx.clearRect(0,0,900,440);
- let g=ctx.createLinearGradient(0,0,0,440);g.addColorStop(0,"#101d49");g.addColorStop(1,"#050918");
- ctx.fillStyle=g;ctx.fillRect(0,0,900,440);
- for(let i=0;i<12;i++){ctx.fillStyle="#172b50";ctx.fillRect(i*80,170+(i%3)*20,55,180);}
- ctx.fillStyle="#182b4c";ctx.fillRect(0,350,900,90);
- ctx.strokeStyle="#00dfff";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(0,350);ctx.lineTo(900,350);ctx.stroke();
- if(game){
-  game.fighters.forEach((f,i)=>{
-   let x=f.x,y=300+f.y,color=i===0?"#00eaff":"#ff416d";
-   ctx.save();ctx.shadowColor=color;ctx.shadowBlur=20;
-   ctx.fillStyle=color;ctx.fillRect(x,y,48,55);
-   ctx.fillStyle="#f1c39e";ctx.beginPath();ctx.arc(x+24,y-15,19,0,Math.PI*2);ctx.fill();
-   ctx.fillStyle="#14213d";ctx.fillRect(x+5,y+52,14,25);ctx.fillRect(x+29,y+52,14,25);
-   ctx.fillStyle="#ffd34e";ctx.fillRect(x+35,y+15,22,13);
-   if(f.action==="shield"){ctx.strokeStyle="#a4ffff";ctx.lineWidth=4;ctx.beginPath();ctx.arc(x+24,y+25,42,0,Math.PI*2);ctx.stroke();}
-   if(f.action==="blast"){ctx.fillStyle="#fff06a";ctx.beginPath();ctx.arc(x+f.face*70,y+25,13,0,Math.PI*2);ctx.fill();}
-   ctx.restore();
+ b.addEventListener("pointerdown",e=>{
+  e.preventDefault();
+  keys[k]=true;
+  b.setPointerCapture?.(e.pointerId);
+ });
+ ["pointerup","pointerleave","pointercancel","lostpointercapture"].forEach(ev=>{
+  b.addEventListener(ev,e=>{
+   keys[k]=false;
   });
-  $("h0").style.width=game.fighters[0].hp+"%";
-  $("h1").style.width=game.fighters[1].hp+"%";
-  if(mySlot===0){$("gameStatus").textContent=game.status==="finished"?"You won!":"You are Player 1 • Fight!";}
-  else $("gameStatus").textContent=game.status==="finished"?"Match finished":"You are Player 2 • Fight!";
+ });
+});
+
+/* OVERLAY */
+function showOverlay(title,message,buttonText){
+ $("overlay").classList.remove("hidden");
+ $("overlayTitle").textContent=title;
+ $("overlayText").textContent=message;
+ $("overlayButton").textContent=buttonText;
+}
+function hideOverlay(){$("overlay").classList.add("hidden")}
+$("overlayButton").onclick=()=>{
+ hideOverlay();
+ if(game&&game.status==="finished"){
+  game=null;
+  gameSay("Waiting for next match...");
+ }
+};
+function startCountdown(){
+ countdownActive=true;
+ showOverlay("GET READY","The fight starts soon.","READY");
+ let n=3;
+ $("countdown").textContent=n;
+ const id=setInterval(()=>{
+  n--;
+  if(n>0){$("countdown").textContent=n;sound(400+n*100);}
+  else{
+   clearInterval(id);
+   $("countdown").textContent="FIGHT!";
+   sound(800,.2);
+   setTimeout(()=>{hideOverlay();countdownActive=false;},650);
+  }
+ },1000);
+}
+
+/* PAUSE */
+function togglePause(){
+ paused=!paused;
+ $("pause").textContent=paused?"RESUME":"PAUSE";
+ if(paused)showOverlay("PAUSED","The game is paused on this device.","RESUME");
+ else hideOverlay();
+}
+$("pause").onclick=togglePause;
+$("sound").onclick=()=>{
+ soundEnabled=!soundEnabled;
+ $("sound").textContent=soundEnabled?"SOUND ON":"SOUND OFF";
+ if(soundEnabled)sound(600);
+};
+
+/* PARTICLES */
+function burst(x,y,color,count=12){
+ for(let i=0;i<count;i++){
+  const a=Math.random()*Math.PI*2;
+  const speed=Math.random()*5+1;
+  particles.push({
+   x,y,vx:Math.cos(a)*speed,vy:Math.sin(a)*speed,
+   life:1,size:Math.random()*5+2,color
+  });
+ }
+ if(particles.length>500)particles.splice(0,particles.length-500);
+}
+function updateParticles(dt){
+ for(let i=particles.length-1;i>=0;i--){
+  const p=particles[i];
+  p.x+=p.vx*dt*60;
+  p.y+=p.vy*dt*60;
+  p.vy+=.08*dt*60;
+  p.life-=dt*1.5;
+  if(p.life<=0)particles.splice(i,1);
+ }
+}
+
+/* GAME PHYSICS */
+function damage(target,amount,attacker){
+ if(target.shield>0){
+  amount*=.2;
+  burst(target.x+24,325,"#a8ffff",8);
+ }else{
+  target.hp=Math.max(0,target.hp-amount);
+  target.vx=attacker.face*5;
+  shake=7;
+  burst(target.x+24,325,"#ffcc62",12);
+  sound(170);
+ }
+}
+function updateFighter(f,enemy,input,dt){
+ const speed=4.4;
+ f.cool=Math.max(0,(f.cool||0)-dt);
+ f.shield=Math.max(0,(f.shield||0)-dt);
+ f.comboTime=Math.max(0,(f.comboTime||0)-dt);
+
+ if(input.left)f.vx=-speed;
+ else if(input.right)f.vx=speed;
+ else f.vx*=.78;
+
+ if(input.dash&&f.energy>4&&f.cool<=0){
+  f.vx=(f.face||1)*12;
+  f.energy-=5;
+  f.cool=.35;
+  f.action="dash";
+  burst(f.x+24,350,"#00eaff",6);
+ }
+ if(input.jump&&f.jumps<2){
+  f.vy=-10;
+  f.jumps++;
+  f.action="jump";
+ }
+ if(input.shield&&f.energy>0){
+  f.shield=.15;
+  f.energy=Math.max(0,f.energy-.35);
+  f.action="shield";
+ }
+ if(input.punch&&f.cool<=0){
+  if(Math.abs(f.x-enemy.x)<105){
+   damage(enemy,5+(f.combo||0)*.5,f);
+   f.combo=(f.combo||0)+1;
+   f.comboTime=1.2;
+  }
+  f.cool=.28;
+  f.action="punch";
+ }
+ if(input.blast&&f.energy>=15&&f.cool<=0){
+  f.energy-=15;
+  if(Math.abs(f.x-enemy.x)<280)damage(enemy,9,f);
+  burst(f.x+f.face*70+24,320,"#00dfff",18);
+  f.cool=.65;
+  f.action="blast";
+ }
+ if(input.ultimate&&f.energy>=50&&f.cool<=0){
+  f.energy-=50;
+  if(Math.abs(f.x-enemy.x)<430)damage(enemy,22,f);
+  burst(f.x+f.face*70+24,320,"#c77dff",40);
+  f.cool=1.2;
+  f.action="ultimate";
+ }
+ f.vy+=.55;
+ f.y+=f.vy;
+ if(f.y>0){f.y=0;f.vy=0;f.jumps=0;}
+ f.x+=f.vx;
+ f.x=Math.max(20,Math.min(930,f.x));
+ f.face=f.x<enemy.x?1:-1;
+ f.energy=Math.min(100,f.energy+dt*5);
+ if(f.comboTime<=0)f.combo=0;
+ if(f.action==="idle"&&Math.abs(f.vx)>.5)f.action="run";
+ if(!input.punch&&!input.blast&&!input.ultimate&&!input.shield&&!input.dash&&!input.jump){
+  if(Math.abs(f.vx)<.5)f.action="idle";
+ }
+}
+function updateLocal(dt){
+ if(!game||game.status!=="playing"||paused||countdownActive)return;
+ if(mySlot!==0)return;
+
+ const a=game.fighters[0];
+ const b=game.fighters[1];
+ const local=readInput();
+ const remote=remoteInput||{};
+
+ updateFighter(a,b,local,dt);
+ updateFighter(b,a,remote,dt);
+
+ // Prevent the fighters from occupying the same space.
+ if(Math.abs(a.x-b.x)<48){
+  const push=(48-Math.abs(a.x-b.x))/2;
+  if(a.x<b.x){a.x-=push;b.x+=push;}
+  else{a.x+=push;b.x-=push;}
+ }
+ game.tick++;
+ game.time=Math.max(0,(game.time||90)-dt);
+
+ if(a.hp<=0||b.hp<=0||game.time<=0){
+  game.status="finished";
+  if(a.hp===b.hp)game.winner=null;
+  else game.winner=a.hp>b.hp?0:1;
+  if(game.winner!==null)scores[game.winner]++;
+  $("score").textContent=scores[0]+" - "+scores[1];
+  gameSay(game.winner===null?"DRAW!":(players[game.winner]?.name||"Player")+" WINS!");
+  showOverlay(game.winner===null?"DRAW!":"VICTORY!",game.winner===mySlot?"You won the match!":"The match is over.","CONTINUE");
+ }
+}
+
+/* NETWORK */
+function networkUpdate(){
+ if(!game||game.status!=="playing")return;
+ const input=readInput();
+ socket.emit("player:input",input);
+
+ if(mySlot===0){
+  socket.emit("game:state",game);
+ }
+}
+setInterval(networkUpdate,1000/30);
+
+/* DRAWING */
+function roundedRect(x,y,w,h,r,color){
+ ctx.fillStyle=color;
+ ctx.beginPath();
+ ctx.roundRect(x,y,w,h,r);
+ ctx.fill();
+}
+function drawBackground(t){
+ const g=ctx.createLinearGradient(0,0,0,500);
+ g.addColorStop(0,"#111d49");
+ g.addColorStop(1,"#030716");
+ ctx.fillStyle=g;
+ ctx.fillRect(0,0,1000,500);
+
+ // Stars
+ for(const s of stars){
+  ctx.globalAlpha=.3+Math.abs(Math.sin(t*.001+s.a))*.6;
+  ctx.fillStyle="#a9eaff";
+  ctx.fillRect(s.x,s.y,s.s,s.s);
+ }
+ ctx.globalAlpha=1;
+
+ // Futuristic city
+ for(let i=0;i<15;i++){
+  const x=i*75;
+  const h=90+(i%4)*35;
+  ctx.fillStyle=i%2?"#101f48":"#13264c";
+  ctx.fillRect(x,350-h,55,h);
+  ctx.fillStyle="#00bfff";
+  for(let j=0;j<4;j++)ctx.fillRect(x+9+j*11,370-h,4,7);
+ }
+ // Neon floor
+ ctx.fillStyle="#0b1834";
+ ctx.fillRect(0,350,1000,150);
+ ctx.strokeStyle="#00dfff";
+ ctx.lineWidth=3;
+ ctx.beginPath();ctx.moveTo(0,350);ctx.lineTo(1000,350);ctx.stroke();
+ ctx.strokeStyle="#183d66";
+ ctx.lineWidth=1;
+ for(let x=-500;x<1500;x+=70){
+  ctx.beginPath();ctx.moveTo(500,350);ctx.lineTo(x,500);ctx.stroke();
+ }
+ for(let y=375;y<500;y+=25){
+  ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(1000,y);ctx.stroke();
+ }
+}
+function drawFighter(f,index,t){
+ const color=index===0?"#00eaff":"#ff416d";
+ const x=f.x,y=310+f.y;
+ ctx.save();
+ ctx.shadowColor=color;
+ ctx.shadowBlur=18;
+
+ // Shadow
+ ctx.globalAlpha=.3;
+ ctx.fillStyle="#000";
+ ctx.beginPath();ctx.ellipse(x+24,355,28,7,0,0,Math.PI*2);ctx.fill();
+ ctx.globalAlpha=1;
+
+ // Legs
+ ctx.fillStyle=index===0?"#0876a9":"#a8214a";
+ ctx.fillRect(x+5,y+48,15,30);
+ ctx.fillRect(x+28,y+48,15,30);
+
+ // Body
+ roundedRect(x,y,48,55,9,color);
+
+ // Chest detail
+ ctx.fillStyle="#ffffff";
+ ctx.globalAlpha=.7;
+ ctx.fillRect(x+9,y+12,30,4);
+ ctx.globalAlpha=1;
+
+ // Head
+ ctx.fillStyle="#f1c39e";
+ ctx.beginPath();ctx.arc(x+24,y-15,18,0,Math.PI*2);ctx.fill();
+
+ // Visor
+ ctx.fillStyle="#07172c";
+ ctx.fillRect(x+7,y-21,34,10);
+ ctx.fillStyle=color;
+ ctx.fillRect(x+10,y-18,25,3);
+
+ // Arm
+ ctx.fillStyle=color;
+ ctx.fillRect(x+(f.face>0?35:-10),y+17,24,12);
+
+ // Action effects
+ if(f.action==="shield"||f.shield>0){
+  ctx.strokeStyle="#b8ffff";
+  ctx.lineWidth=4;
+  ctx.beginPath();ctx.arc(x+24,y+25,43,0,Math.PI*2);ctx.stroke();
+ }
+ if(f.action==="blast"||f.action==="ultimate"){
+  ctx.fillStyle=f.action==="ultimate"?"#c77dff":"#fff06a";
+  ctx.beginPath();ctx.arc(x+24+f.face*65,y+25, f.action==="ultimate"?25:13,0,Math.PI*2);ctx.fill();
+ }
+ if(f.action==="punch"){
+  ctx.strokeStyle="#fff";
+  ctx.lineWidth=6;
+  ctx.beginPath();ctx.moveTo(x+24,y+25);ctx.lineTo(x+24+f.face*55,y+25);ctx.stroke();
+ }
+ ctx.restore();
+
+ // Combo indicator
+ if(f.combo>1){
+  ctx.fillStyle="#ffe16b";
+  ctx.font="bold 16px Arial";
+  ctx.fillText(f.combo+" HIT!",x,y-55);
+ }
+}
+function drawParticles(){
+ for(const p of particles){
+  ctx.globalAlpha=Math.max(0,p.life);
+  ctx.fillStyle=p.color;
+  ctx.fillRect(p.x,p.y,p.size,p.size);
+ }
+ ctx.globalAlpha=1;
+}
+function draw(t){
+ const dt=Math.min(.04,(t-lastTime)/1000||.016);
+ lastTime=t;
+
+ frameCount++;
+ if(t-fpsTime>=500){
+  currentFPS=Math.round(frameCount*1000/(t-fpsTime));
+  $("fps").textContent=currentFPS;
+  frameCount=0;
+  fpsTime=t;
+ }
+
+ if(!paused)updateLocal(dt);
+ updateParticles(dt);
+
+ ctx.save();
+ if(shake>0){
+  ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);
+  shake*=.85;
+ }
+ drawBackground(t);
+ if(game&&game.fighters){
+  drawFighter(game.fighters[0],0,t);
+  drawFighter(game.fighters[1],1,t);
+ }
+ drawParticles();
+ ctx.restore();
+
+ if(game&&game.fighters){
+  $("h0").style.width=Math.max(0,game.fighters[0].hp)+"%";
+  $("h1").style.width=Math.max(0,game.fighters[1].hp)+"%";
+  $("e0").style.width=Math.max(0,game.fighters[0].energy)+"%";
+  $("e1").style.width=Math.max(0,game.fighters[1].energy)+"%";
+  $("timer").textContent="TIME "+Math.ceil(game.time||90);
+  $("round").textContent="ROUND "+roundNumber;
  }
  requestAnimationFrame(draw);
 }
-function send(){
- if(game&&game.status==="playing"){
-  socket.emit("player:input",myInput());
-  if(mySlot===0){
-   updateLocal();
-   socket.emit("game:state",game);
-  }
- }
-}
-setInterval(send,1000/30);
-draw();
-$("leave").onclick=()=>{location.reload();};
+requestAnimationFrame(draw);
+
+/* LEAVE */
+$("leave").onclick=()=>{
+ if(confirm("Leave this match?"))location.reload();
+};
+
+/* KEYBOARD HELP */
+window.addEventListener("blur",()=>{
+ keys={};
+});
 </script>
-</body></html>
+</body>
+</html>
