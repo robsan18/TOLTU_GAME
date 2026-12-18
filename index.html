@@ -9,18 +9,17 @@
 *{box-sizing:border-box}
 body{margin:0;background:#030612;color:white;font-family:Arial,sans-serif;overflow-x:hidden}
 button,input{font:inherit}
-button{border:0;border-radius:10px;padding:12px 17px;background:#00dfff;color:#00101c;font-weight:900;cursor:pointer;transition:.15s}
-button:hover{filter:brightness(1.2);transform:translateY(-2px)}
-button:disabled{opacity:.4;cursor:not-allowed}
+button{border:0;border-radius:10px;padding:12px 17px;background:#00dfff;color:#00101c;font-weight:900;cursor:pointer}
+button:disabled{opacity:.4}
 input{padding:13px;border-radius:10px;border:1px solid #31557e;background:#071329;color:white;outline:none;width:min(100%,270px);margin:5px}
 header{text-align:center;padding:18px 8px 10px}
 h1{margin:0;font-size:clamp(27px,6vw,48px);color:#00eaff;text-shadow:0 0 25px #008cff}
 .sub{font-size:10px;letter-spacing:4px;color:#9bb8dc;margin-top:8px}
 main{width:min(100%,1000px);margin:auto;padding:10px}
-.card{background:linear-gradient(145deg,#111d39,#080f22);border:1px solid #28456d;border-radius:15px;padding:15px;margin:10px 0;box-shadow:0 10px 35px #0008}
+.card{background:linear-gradient(145deg,#111d39,#080f22);border:1px solid #28456d;border-radius:15px;padding:15px;margin:10px 0}
 .hidden{display:none!important}
 #status,#gameStatus{color:#ffe17a;min-height:24px;padding:8px}
-#roomCode{font-size:35px;color:#00f5ff;letter-spacing:8px;font-weight:900}
+#roomCode{font-size:35px;color:#00f5ff;letter-spacing:8px;font-weight:900;margin:12px}
 button.alt{background:#263d63;color:white}
 button.red{background:#e83d69;color:white}
 button.green{background:#36e5a1;color:#001b13}
@@ -28,29 +27,24 @@ button.green{background:#36e5a1;color:#001b13}
 .hud{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .player{text-align:left}
 .player:last-child{text-align:right}
-.player b{font-size:14px}
 .bar{height:13px;background:#26324c;border-radius:20px;overflow:hidden;margin:7px 0}
-.fill{height:100%;width:100%;transition:width .12s}
-#h0{background:linear-gradient(90deg,#078cff,#00f5ff)}
-#h1{background:linear-gradient(90deg,#ff315e,#ffb13b)}
+.fill{height:100%;width:100%}
+#h0{background:#00eaff}
+#h1{background:#ff416d}
 #e0{background:#00cfff}
 #e1{background:#ff759c}
-canvas{display:block;width:100%;height:auto;border:2px solid #00dfff;border-radius:13px;background:#07132d;box-shadow:0 0 25px #00bfff35;touch-action:none}
+canvas{display:block;width:100%;height:auto;border:2px solid #00dfff;border-radius:13px;background:#07132d;touch-action:none}
 .info{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;color:#9bb8dc;font-size:12px;margin:8px 0}
 .controls{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .controls .card{margin:0;padding:10px}
-.controls button{margin:3px;min-width:52px;touch-action:none;user-select:none;-webkit-user-select:none}
-.controls button:active{transform:scale(.94);filter:brightness(1.5)}
-.controls h3{margin:5px}
+.controls button{margin:3px;min-width:52px;touch-action:none;user-select:none}
 .small{font-size:11px;color:#9bb8dc}
-#overlay{position:fixed;inset:0;background:#020613eF;z-index:10;display:flex;align-items:center;justify-content:center;padding:20px}
-#overlayBox{width:min(420px,100%);background:#101d3a;border:1px solid #00dfff;border-radius:18px;padding:25px;text-align:center;box-shadow:0 0 50px #008cff55}
+#overlay{position:fixed;inset:0;background:#020613ef;z-index:10;display:flex;align-items:center;justify-content:center;padding:20px}
+#overlayBox{width:min(420px,100%);background:#101d3a;border:1px solid #00dfff;border-radius:18px;padding:25px;text-align:center}
 #overlayTitle{font-size:32px;color:#00eaff}
 #countdown{font-size:60px;color:#ffe16b;font-weight:900}
-#fps{color:#55f5b5}
 @media(max-width:550px){
- main{padding:6px}
- .card{padding:10px}
+ main{padding:6px}.card{padding:10px}
  .controls button{padding:12px 8px;font-size:11px;min-width:45px}
  .sub{letter-spacing:2px}
 }
@@ -67,13 +61,21 @@ canvas{display:block;width:100%;height:auto;border:2px solid #00dfff;border-radi
 <section id="lobby" class="card">
 <h2>ENTER THE ARENA</h2>
 <p class="small">Create a room or join your friend's room.</p>
-<input id="name" maxlength="16" placeholder="Your player name" value="Toltu">
+
+<input id="name" maxlength="16" placeholder="Your player name" value="Robsan">
 <br>
 <button id="create">CREATE ROOM</button>
+
 <div style="margin:16px;color:#8daaca">OR JOIN A FRIEND</div>
 <input id="code" maxlength="6" placeholder="ROOM CODE">
 <button id="join" class="alt">JOIN ROOM</button>
-<div id="roomCode"></div>
+
+<div id="roomPanel" class="hidden">
+<p class="small">YOUR ROOM CODE</p>
+<div id="roomCode">------</div>
+<button id="copyCode" class="green">COPY CODE</button>
+</div>
+
 <div id="status">Connecting to server...</div>
 <div class="small">Share your room code with your friend.</div>
 </section>
@@ -117,8 +119,7 @@ canvas{display:block;width:100%;height:auto;border:2px solid #00dfff;border-radi
 <button data-k="left">◀ LEFT</button>
 <button data-k="right">RIGHT ▶</button>
 <button data-k="jump">JUMP</button>
-<button data-k="dash">DASH</button>
-<br>
+<button data-k="dash">DASH</button><br>
 <button data-k="punch" class="red">PUNCH</button>
 <button data-k="blast" class="alt">BLAST</button>
 <button data-k="shield" class="alt">SHIELD</button>
@@ -154,134 +155,160 @@ canvas{display:block;width:100%;height:auto;border:2px solid #00dfff;border-radi
 <script>
 "use strict";
 
-/* CONNECTION */
 const socket=io({transports:["websocket","polling"],reconnection:true});
 const $=id=>document.getElementById(id);
 const canvas=$("arena");
 const ctx=canvas.getContext("2d");
 
-let room=null;
-let mySlot=null;
-let players=[];
-let game=null;
-let remoteInput={};
-let keys={};
-let paused=false;
-let soundEnabled=true;
-let audio=null;
-let lastTime=0;
-let frameCount=0;
-let fpsTime=0;
-let currentFPS=0;
-let shake=0;
-let particles=[];
-let stars=[];
-let localTimer=90;
-let lastNetwork=0;
-let roundNumber=1;
-let scores=[0,0];
+let room=null,mySlot=null,players=[],game=null;
+let remoteInput={},keys={},paused=false,soundEnabled=true;
+let audio=null,lastTime=0,frameCount=0,fpsTime=0;
+let shake=0,particles=[],stars=[],scores=[0,0];
 let countdownActive=false;
-let previousTime=performance.now();
 
 for(let i=0;i<100;i++){
- stars.push({x:Math.random()*1000,y:Math.random()*500,s:Math.random()*2+0.4,a:Math.random()});
+ stars.push({x:Math.random()*1000,y:Math.random()*500,s:Math.random()*2+.4,a:Math.random()});
 }
 
 function say(t){$("status").textContent=t}
 function gameSay(t){$("gameStatus").textContent=t}
+
 function showGame(){
  $("lobby").classList.add("hidden");
  $("gameArea").classList.remove("hidden");
 }
-function sound(frequency=350,duration=.06){
+
+function sound(f=350,d=.06){
  if(!soundEnabled)return;
  try{
   audio=audio||new(window.AudioContext||window.webkitAudioContext)();
-  const o=audio.createOscillator();
-  const g=audio.createGain();
+  const o=audio.createOscillator(),g=audio.createGain();
   o.connect(g);g.connect(audio.destination);
-  o.frequency.value=frequency;
+  o.frequency.value=f;
   g.gain.setValueAtTime(.08,audio.currentTime);
-  g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+duration);
-  o.start();o.stop(audio.currentTime+duration);
+  g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+d);
+  o.start();o.stop(audio.currentTime+d);
  }catch(e){}
 }
 
-/* PLAYER DATA */
 function makeGame(){
  return {
-  status:"playing",
-  tick:0,
-  time:90,
-  winner:null,
+  status:"playing",tick:0,time:90,winner:null,
   fighters:[
    {x:180,y:0,vx:0,vy:0,hp:100,energy:100,face:1,action:"idle",cool:0,shield:0,jumps:0,combo:0,comboTime:0,score:0},
    {x:770,y:0,vx:0,vy:0,hp:100,energy:100,face:-1,action:"idle",cool:0,shield:0,jumps:0,combo:0,comboTime:0,score:0}
   ]
  };
 }
+
 function normalizeGame(s){
- if(!s||!Array.isArray(s.fighters))return makeGame();
- if(!s.fighters[0]||!s.fighters[1])return makeGame();
+ if(!s||!Array.isArray(s.fighters)||!s.fighters[0]||!s.fighters[1])return makeGame();
  return s;
 }
 
-/* ROOM CREATE */
+/* CREATE ROOM */
 $("create").onclick=()=>{
- const name=$("name").value.trim()||"Toltu";
+ const name=$("name").value.trim()||"Robsan";
+ $("create").disabled=true;
  say("Creating room...");
+
  socket.emit("room:create",{name},r=>{
-  if(!r||!r.ok){say(r?.error||"Could not create room.");return;}
+  $("create").disabled=false;
+
+  if(!r||!r.ok){
+   say(r?.error||"Room creation failed.");
+   return;
+  }
+
   room=r.code;
   mySlot=r.slot;
-  $("roomCode").textContent=room;
+
+  // Display the code returned by the server.
+  $("roomCode").textContent=r.code;
+  $("roomPanel").classList.remove("hidden");
+
   showGame();
   gameSay("Waiting for Player 2...");
   $("connection").textContent="Room created • Share the code";
+
+  say("Room created successfully!");
  });
 };
 
-/* ROOM JOIN */
+/* COPY ROOM CODE */
+$("copyCode").onclick=async()=>{
+ if(!room)return;
+ try{
+  await navigator.clipboard.writeText(room);
+  $("copyCode").textContent="COPIED!";
+  setTimeout(()=>$("copyCode").textContent="COPY CODE",1500);
+ }catch(e){
+  prompt("Copy your room code:",room);
+ }
+};
+
+/* JOIN ROOM */
 $("join").onclick=()=>{
- const name=$("name").value.trim()||"Robsan";
+ const name=$("name").value.trim()||"Player 2";
  const code=$("code").value.trim().toUpperCase();
- if(!code){say("Enter a room code.");return;}
+
+ if(!code){say("Enter your friend's room code.");return;}
+
+ $("join").disabled=true;
  say("Joining room...");
+
  socket.emit("room:join",{name,code},r=>{
-  if(!r||!r.ok){say(r?.error||"Could not join room.");return;}
+  $("join").disabled=false;
+
+  if(!r||!r.ok){
+   say(r?.error||"Could not join room.");
+   return;
+  }
+
   room=r.code;
   mySlot=r.slot;
-  $("roomCode").textContent=room;
+  $("roomCode").textContent=r.code;
+  $("roomPanel").classList.remove("hidden");
+
   showGame();
   gameSay("Joined room. Waiting for match...");
+  $("connection").textContent="Connected to room";
  });
 };
 
-/* SOCKET EVENTS */
+/* CONNECTION */
 socket.on("connect",()=>{
  $("connection").textContent="ONLINE";
- if(!$("gameArea").classList.contains("hidden"))gameSay("Connected to server.");
+ say("Connected to game server.");
 });
+
 socket.on("disconnect",()=>{
  $("connection").textContent="RECONNECTING...";
- gameSay("Connection lost. Trying to reconnect...");
-});
-socket.on("connect_error",()=>{
- $("connection").textContent="CONNECTION ERROR";
+ gameSay("Connection lost. Reconnecting...");
 });
 
+socket.on("connect_error",()=>{
+ say("Cannot connect to server. Check your server.");
+});
+
+/* ROOM UPDATES */
 socket.on("room:update",r=>{
  players=r.players||[];
+
  if(players[0])$("name0").textContent=players[0].name;
  if(players[1])$("name1").textContent=players[1].name;
- if(players.length===2)gameSay("Both players connected!");
+
+ if(players[0]&&players[1]){
+  gameSay("Both players connected!");
+ }
 });
 
+/* START MATCH */
 socket.on("game:start",s=>{
  game=normalizeGame(s);
  showGame();
- gameSay("MATCH STARTED!");
  startCountdown();
+ gameSay("MATCH STARTED!");
 });
 
 socket.on("game:state",s=>{
@@ -289,22 +316,20 @@ socket.on("game:state",s=>{
 });
 
 socket.on("player:input",data=>{
- if(mySlot===0&&data){
-  remoteInput=data.input||{};
- }
+ if(mySlot===0&&data)remoteInput=data.input||{};
 });
 
 socket.on("game:over",s=>{
  if(s)game=normalizeGame(s);
  gameSay("MATCH FINISHED!");
- showOverlay("MATCH FINISHED","The battle is over.","BACK TO GAME");
+ showOverlay("MATCH FINISHED","The battle is over.","CONTINUE");
 });
 
 socket.on("player:left",()=>{
  gameSay("Your opponent disconnected.");
 });
 
-/* INPUT */
+/* CONTROLS */
 function readInput(){
  return {
   left:!!(keys.left||keys.a||keys.arrowleft),
@@ -324,6 +349,7 @@ document.addEventListener("keydown",e=>{
  keys[k]=true;
  if(k==="escape")togglePause();
 });
+
 document.addEventListener("keyup",e=>keys[e.key.toLowerCase()]=false);
 
 document.querySelectorAll("[data-k]").forEach(b=>{
@@ -331,12 +357,9 @@ document.querySelectorAll("[data-k]").forEach(b=>{
  b.addEventListener("pointerdown",e=>{
   e.preventDefault();
   keys[k]=true;
-  b.setPointerCapture?.(e.pointerId);
  });
- ["pointerup","pointerleave","pointercancel","lostpointercapture"].forEach(ev=>{
-  b.addEventListener(ev,e=>{
-   keys[k]=false;
-  });
+ ["pointerup","pointerleave","pointercancel"].forEach(ev=>{
+  b.addEventListener(ev,()=>keys[k]=false);
  });
 });
 
@@ -347,7 +370,9 @@ function showOverlay(title,message,buttonText){
  $("overlayText").textContent=message;
  $("overlayButton").textContent=buttonText;
 }
-function hideOverlay(){$("overlay").classList.add("hidden")}
+
+function hideOverlay(){$("overlay").classList.add("hidden");}
+
 $("overlayButton").onclick=()=>{
  hideOverlay();
  if(game&&game.status==="finished"){
@@ -355,19 +380,26 @@ $("overlayButton").onclick=()=>{
   gameSay("Waiting for next match...");
  }
 };
+
 function startCountdown(){
  countdownActive=true;
- showOverlay("GET READY","The fight starts soon.","READY");
+ showOverlay("GET READY","Prepare for battle.","READY");
  let n=3;
  $("countdown").textContent=n;
+
  const id=setInterval(()=>{
   n--;
-  if(n>0){$("countdown").textContent=n;sound(400+n*100);}
-  else{
+  if(n>0){
+   $("countdown").textContent=n;
+   sound(400+n*100);
+  }else{
    clearInterval(id);
    $("countdown").textContent="FIGHT!";
    sound(800,.2);
-   setTimeout(()=>{hideOverlay();countdownActive=false;},650);
+   setTimeout(()=>{
+    hideOverlay();
+    countdownActive=false;
+   },650);
   }
  },1000);
 }
@@ -376,10 +408,12 @@ function startCountdown(){
 function togglePause(){
  paused=!paused;
  $("pause").textContent=paused?"RESUME":"PAUSE";
- if(paused)showOverlay("PAUSED","The game is paused on this device.","RESUME");
+ if(paused)showOverlay("PAUSED","Game paused on this device.","RESUME");
  else hideOverlay();
 }
+
 $("pause").onclick=togglePause;
+
 $("sound").onclick=()=>{
  soundEnabled=!soundEnabled;
  $("sound").textContent=soundEnabled?"SOUND ON":"SOUND OFF";
@@ -396,8 +430,8 @@ function burst(x,y,color,count=12){
    life:1,size:Math.random()*5+2,color
   });
  }
- if(particles.length>500)particles.splice(0,particles.length-500);
 }
+
 function updateParticles(dt){
  for(let i=particles.length-1;i>=0;i--){
   const p=particles[i];
@@ -409,7 +443,7 @@ function updateParticles(dt){
  }
 }
 
-/* GAME PHYSICS */
+/* FIGHTING */
 function damage(target,amount,attacker){
  if(target.shield>0){
   amount*=.2;
@@ -422,8 +456,10 @@ function damage(target,amount,attacker){
   sound(170);
  }
 }
+
 function updateFighter(f,enemy,input,dt){
  const speed=4.4;
+
  f.cool=Math.max(0,(f.cool||0)-dt);
  f.shield=Math.max(0,(f.shield||0)-dt);
  f.comboTime=Math.max(0,(f.comboTime||0)-dt);
@@ -439,16 +475,19 @@ function updateFighter(f,enemy,input,dt){
   f.action="dash";
   burst(f.x+24,350,"#00eaff",6);
  }
+
  if(input.jump&&f.jumps<2){
   f.vy=-10;
   f.jumps++;
   f.action="jump";
  }
+
  if(input.shield&&f.energy>0){
   f.shield=.15;
   f.energy=Math.max(0,f.energy-.35);
   f.action="shield";
  }
+
  if(input.punch&&f.cool<=0){
   if(Math.abs(f.x-enemy.x)<105){
    damage(enemy,5+(f.combo||0)*.5,f);
@@ -458,6 +497,7 @@ function updateFighter(f,enemy,input,dt){
   f.cool=.28;
   f.action="punch";
  }
+
  if(input.blast&&f.energy>=15&&f.cool<=0){
   f.energy-=15;
   if(Math.abs(f.x-enemy.x)<280)damage(enemy,9,f);
@@ -465,6 +505,7 @@ function updateFighter(f,enemy,input,dt){
   f.cool=.65;
   f.action="blast";
  }
+
  if(input.ultimate&&f.energy>=50&&f.cool<=0){
   f.energy-=50;
   if(Math.abs(f.x-enemy.x)<430)damage(enemy,22,f);
@@ -472,56 +513,65 @@ function updateFighter(f,enemy,input,dt){
   f.cool=1.2;
   f.action="ultimate";
  }
+
  f.vy+=.55;
  f.y+=f.vy;
- if(f.y>0){f.y=0;f.vy=0;f.jumps=0;}
+
+ if(f.y>0){
+  f.y=0;
+  f.vy=0;
+  f.jumps=0;
+ }
+
  f.x+=f.vx;
  f.x=Math.max(20,Math.min(930,f.x));
  f.face=f.x<enemy.x?1:-1;
  f.energy=Math.min(100,f.energy+dt*5);
+
  if(f.comboTime<=0)f.combo=0;
- if(f.action==="idle"&&Math.abs(f.vx)>.5)f.action="run";
+
  if(!input.punch&&!input.blast&&!input.ultimate&&!input.shield&&!input.dash&&!input.jump){
-  if(Math.abs(f.vx)<.5)f.action="idle";
+  f.action=Math.abs(f.vx)<.5?"idle":"run";
  }
 }
+
 function updateLocal(dt){
  if(!game||game.status!=="playing"||paused||countdownActive)return;
  if(mySlot!==0)return;
 
  const a=game.fighters[0];
  const b=game.fighters[1];
- const local=readInput();
- const remote=remoteInput||{};
 
- updateFighter(a,b,local,dt);
- updateFighter(b,a,remote,dt);
+ updateFighter(a,b,readInput(),dt);
+ updateFighter(b,a,remoteInput||{},dt);
 
- // Prevent the fighters from occupying the same space.
  if(Math.abs(a.x-b.x)<48){
   const push=(48-Math.abs(a.x-b.x))/2;
   if(a.x<b.x){a.x-=push;b.x+=push;}
   else{a.x+=push;b.x-=push;}
  }
+
  game.tick++;
  game.time=Math.max(0,(game.time||90)-dt);
 
  if(a.hp<=0||b.hp<=0||game.time<=0){
   game.status="finished";
-  if(a.hp===b.hp)game.winner=null;
-  else game.winner=a.hp>b.hp?0:1;
+  game.winner=a.hp===b.hp?null:(a.hp>b.hp?0:1);
+
   if(game.winner!==null)scores[game.winner]++;
+
   $("score").textContent=scores[0]+" - "+scores[1];
   gameSay(game.winner===null?"DRAW!":(players[game.winner]?.name||"Player")+" WINS!");
-  showOverlay(game.winner===null?"DRAW!":"VICTORY!",game.winner===mySlot?"You won the match!":"The match is over.","CONTINUE");
+
+  showOverlay(game.winner===null?"DRAW!":"VICTORY!","The match is over.","CONTINUE");
  }
 }
 
 /* NETWORK */
 function networkUpdate(){
  if(!game||game.status!=="playing")return;
- const input=readInput();
- socket.emit("player:input",input);
+
+ socket.emit("player:input",readInput());
 
  if(mySlot===0){
   socket.emit("game:state",game);
@@ -536,6 +586,7 @@ function roundedRect(x,y,w,h,r,color){
  ctx.roundRect(x,y,w,h,r);
  ctx.fill();
 }
+
 function drawBackground(t){
  const g=ctx.createLinearGradient(0,0,0,500);
  g.addColorStop(0,"#111d49");
@@ -543,7 +594,6 @@ function drawBackground(t){
  ctx.fillStyle=g;
  ctx.fillRect(0,0,1000,500);
 
- // Stars
  for(const s of stars){
   ctx.globalAlpha=.3+Math.abs(Math.sin(t*.001+s.a))*.6;
   ctx.fillStyle="#a9eaff";
@@ -551,95 +601,113 @@ function drawBackground(t){
  }
  ctx.globalAlpha=1;
 
- // Futuristic city
  for(let i=0;i<15;i++){
-  const x=i*75;
-  const h=90+(i%4)*35;
+  const x=i*75,h=90+(i%4)*35;
   ctx.fillStyle=i%2?"#101f48":"#13264c";
   ctx.fillRect(x,350-h,55,h);
   ctx.fillStyle="#00bfff";
   for(let j=0;j<4;j++)ctx.fillRect(x+9+j*11,370-h,4,7);
  }
- // Neon floor
+
  ctx.fillStyle="#0b1834";
  ctx.fillRect(0,350,1000,150);
  ctx.strokeStyle="#00dfff";
  ctx.lineWidth=3;
- ctx.beginPath();ctx.moveTo(0,350);ctx.lineTo(1000,350);ctx.stroke();
+ ctx.beginPath();
+ ctx.moveTo(0,350);
+ ctx.lineTo(1000,350);
+ ctx.stroke();
+
  ctx.strokeStyle="#183d66";
  ctx.lineWidth=1;
+
  for(let x=-500;x<1500;x+=70){
-  ctx.beginPath();ctx.moveTo(500,350);ctx.lineTo(x,500);ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(500,350);
+  ctx.lineTo(x,500);
+  ctx.stroke();
  }
+
  for(let y=375;y<500;y+=25){
-  ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(1000,y);ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(0,y);
+  ctx.lineTo(1000,y);
+  ctx.stroke();
  }
 }
-function drawFighter(f,index,t){
+
+function drawFighter(f,index){
  const color=index===0?"#00eaff":"#ff416d";
  const x=f.x,y=310+f.y;
+
  ctx.save();
  ctx.shadowColor=color;
  ctx.shadowBlur=18;
 
- // Shadow
  ctx.globalAlpha=.3;
  ctx.fillStyle="#000";
- ctx.beginPath();ctx.ellipse(x+24,355,28,7,0,0,Math.PI*2);ctx.fill();
+ ctx.beginPath();
+ ctx.ellipse(x+24,355,28,7,0,0,Math.PI*2);
+ ctx.fill();
  ctx.globalAlpha=1;
 
- // Legs
  ctx.fillStyle=index===0?"#0876a9":"#a8214a";
  ctx.fillRect(x+5,y+48,15,30);
  ctx.fillRect(x+28,y+48,15,30);
 
- // Body
  roundedRect(x,y,48,55,9,color);
 
- // Chest detail
- ctx.fillStyle="#ffffff";
+ ctx.fillStyle="#fff";
  ctx.globalAlpha=.7;
  ctx.fillRect(x+9,y+12,30,4);
  ctx.globalAlpha=1;
 
- // Head
  ctx.fillStyle="#f1c39e";
- ctx.beginPath();ctx.arc(x+24,y-15,18,0,Math.PI*2);ctx.fill();
+ ctx.beginPath();
+ ctx.arc(x+24,y-15,18,0,Math.PI*2);
+ ctx.fill();
 
- // Visor
  ctx.fillStyle="#07172c";
  ctx.fillRect(x+7,y-21,34,10);
  ctx.fillStyle=color;
  ctx.fillRect(x+10,y-18,25,3);
 
- // Arm
  ctx.fillStyle=color;
  ctx.fillRect(x+(f.face>0?35:-10),y+17,24,12);
 
- // Action effects
  if(f.action==="shield"||f.shield>0){
   ctx.strokeStyle="#b8ffff";
   ctx.lineWidth=4;
-  ctx.beginPath();ctx.arc(x+24,y+25,43,0,Math.PI*2);ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(x+24,y+25,43,0,Math.PI*2);
+  ctx.stroke();
  }
+
  if(f.action==="blast"||f.action==="ultimate"){
   ctx.fillStyle=f.action==="ultimate"?"#c77dff":"#fff06a";
-  ctx.beginPath();ctx.arc(x+24+f.face*65,y+25, f.action==="ultimate"?25:13,0,Math.PI*2);ctx.fill();
+  ctx.beginPath();
+  ctx.arc(x+24+f.face*65,y+25,f.action==="ultimate"?25:13,0,Math.PI*2);
+  ctx.fill();
  }
+
  if(f.action==="punch"){
   ctx.strokeStyle="#fff";
   ctx.lineWidth=6;
-  ctx.beginPath();ctx.moveTo(x+24,y+25);ctx.lineTo(x+24+f.face*55,y+25);ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(x+24,y+25);
+  ctx.lineTo(x+24+f.face*55,y+25);
+  ctx.stroke();
  }
+
  ctx.restore();
 
- // Combo indicator
  if(f.combo>1){
   ctx.fillStyle="#ffe16b";
   ctx.font="bold 16px Arial";
   ctx.fillText(f.combo+" HIT!",x,y-55);
  }
 }
+
 function drawParticles(){
  for(const p of particles){
   ctx.globalAlpha=Math.max(0,p.life);
@@ -648,30 +716,33 @@ function drawParticles(){
  }
  ctx.globalAlpha=1;
 }
+
 function draw(t){
  const dt=Math.min(.04,(t-lastTime)/1000||.016);
  lastTime=t;
 
  frameCount++;
  if(t-fpsTime>=500){
-  currentFPS=Math.round(frameCount*1000/(t-fpsTime));
-  $("fps").textContent=currentFPS;
+  $("fps").textContent=Math.round(frameCount*1000/(t-fpsTime));
   frameCount=0;
   fpsTime=t;
  }
 
- if(!paused)updateLocal(dt);
+ updateLocal(dt);
  updateParticles(dt);
 
  ctx.save();
+
  if(shake>0){
   ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);
   shake*=.85;
  }
+
  drawBackground(t);
+
  if(game&&game.fighters){
-  drawFighter(game.fighters[0],0,t);
-  drawFighter(game.fighters[1],1,t);
+  drawFighter(game.fighters[0],0);
+  drawFighter(game.fighters[1],1);
  }
  drawParticles();
  ctx.restore();
@@ -682,21 +753,21 @@ function draw(t){
   $("e0").style.width=Math.max(0,game.fighters[0].energy)+"%";
   $("e1").style.width=Math.max(0,game.fighters[1].energy)+"%";
   $("timer").textContent="TIME "+Math.ceil(game.time||90);
-  $("round").textContent="ROUND "+roundNumber;
  }
+
  requestAnimationFrame(draw);
 }
 requestAnimationFrame(draw);
 
 /* LEAVE */
 $("leave").onclick=()=>{
- if(confirm("Leave this match?"))location.reload();
+ if(confirm("Leave this match?")){
+  socket.emit("room:leave");
+  location.reload();
+ }
 };
 
-/* KEYBOARD HELP */
-window.addEventListener("blur",()=>{
- keys={};
-});
+window.addEventListener("blur",()=>keys={});
 </script>
 </body>
 </html>
