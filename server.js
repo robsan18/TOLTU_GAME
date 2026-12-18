@@ -17,7 +17,7 @@ app.get("/", (req, res) => {
 });
 
 app.get("/health", (req, res) => {
-    res.json({ ok: true, version: "V9" });
+    res.json({ ok: true, game: "TOLTU VS ROBSAN V9" });
 });
 
 const rooms = new Map();
@@ -26,6 +26,14 @@ const WIDTH = 900;
 const FLOOR = 375;
 const ROUND_TIME = 180;
 const FPS = 30;
+
+const ALLOWED_ACTIONS = [
+    "left", "right", "jump", "dash",
+    "punch", "elbow", "dropkick", "blast",
+    "grapple", "slam", "suplex", "rope",
+    "pin", "kickout", "shield", "finisher",
+    "ultimate", "taunt"
+];
 
 function makeCode() {
     let code;
@@ -85,6 +93,7 @@ function publicFighter(p) {
 
 function sendRoom(room) {
     io.to(room.code).emit("room:update", {
+        code: room.code,
         players: room.players.map(p =>
             p ? { name: p.name } : null
         )
@@ -101,25 +110,12 @@ function sendState(room) {
         over: room.over,
         pinCount: room.pin ? room.pin.count : 0,
         pinningSlot: room.pin ? room.pin.attackerSlot : null,
-        pin: room.pin ? {
-            attackerSlot: room.pin.attackerSlot,
-            targetSlot: room.pin.targetSlot,
-            count: room.pin.count
-        } : null,
-        referee: {
-            action: room.pin ? "COUNTING" : "READY",
-            count: room.pin ? room.pin.count : 0
-        },
-        champion: room.champion
+        champion: room.champion || null
     });
 }
 
 function startGame(room) {
-    if (
-        room.started ||
-        !room.players[0] ||
-        !room.players[1]
-    ) return;
+    if (room.started || !room.players[0] || !room.players[1]) return;
 
     room.started = true;
     room.time = ROUND_TIME;
@@ -138,9 +134,12 @@ function startGame(room) {
         time: room.time
     });
 
-    io.to(room.code).emit("entrance:start", {
+    const entrance = {
         players: room.fighters.map(p => p.name)
-    });
+    };
+
+    io.to(room.code).emit("entrance:start", entrance);
+    io.to(room.code).emit("game:entrance", entrance);
 
     sendState(room);
 }
@@ -158,8 +157,8 @@ function finishMatch(room, winner, reason) {
         champion: room.champion
     });
 
-    io.to(room.code).emit("pin:end", {
-        reason: "match",
+    io.to(room.code).emit("match:pin_result", {
+        result: reason === "pin" ? "PIN!" : "MATCH OVER",
         winner
     });
 
@@ -171,7 +170,9 @@ function damage(attacker, target, amount, knockback = 20) {
         target.shield ||
         target.invulnerable > 0 ||
         target.downTime > 0
-    ) return false;
+    ) {
+        return false;
+    }
 
     target.hp = Math.max(0, target.hp - amount);
     target.hitFlash = 12;
@@ -185,87 +186,40 @@ function damage(attacker, target, amount, knockback = 20) {
 }
 
 function closeTo(a, b, range) {
-    return (
-        Math.abs(a.x - b.x) <= range &&
-        Math.abs(a.y - b.y) <= 75
-    );
+    return Math.abs(a.x - b.x) <= range &&
+        Math.abs(a.y - b.y) <= 75;
 }
 
 function attack(p, enemy, type) {
-    if (
-        p.cooldown > 0 ||
-        p.attackTime > 0 ||
-        p.downTime > 0 ||
-        p.grappleTime > 0
-    ) return;
+    if (p.cooldown > 0 || p.attackTime > 0 || p.downTime > 0) return;
 
     const distance = Math.abs(p.x - enemy.x);
     const inFront = (enemy.x - p.x) * p.facing > 0;
 
     const moves = {
         punch: {
-            cost: 0,
-            cooldown: 20,
-            duration: 12,
-            range: 105,
-            damage: 7,
-            knockback: 22
-        },
-        kick: {
-            cost: 0,
-            cooldown: 25,
-            duration: 15,
-            range: 125,
-            damage: 9,
-            knockback: 26
+            cost: 0, cooldown: 20, duration: 12,
+            range: 105, damage: 7, knockback: 22
         },
         elbow: {
-            cost: 0,
-            cooldown: 28,
-            duration: 16,
-            range: 115,
-            damage: 10,
-            knockback: 28
-        },
-        clothesline: {
-            cost: 5,
-            cooldown: 40,
-            duration: 22,
-            range: 145,
-            damage: 13,
-            knockback: 35
+            cost: 0, cooldown: 28, duration: 16,
+            range: 115, damage: 10, knockback: 28
         },
         dropkick: {
-            cost: 10,
-            cooldown: 45,
-            duration: 25,
-            range: 160,
-            damage: 14,
-            knockback: 38
+            cost: 10, cooldown: 45, duration: 25,
+            range: 160, damage: 14, knockback: 38
         },
         blast: {
-            cost: 15,
-            cooldown: 35,
-            duration: 18,
-            range: 420,
-            damage: 12,
-            knockback: 32
+            cost: 15, cooldown: 35, duration: 18,
+            range: 420, damage: 12, knockback: 32
         },
         ultimate: {
-            cost: 60,
-            cooldown: 65,
-            duration: 30,
-            range: 500,
-            damage: 25,
-            knockback: 55
+            cost: 60, cooldown: 65, duration: 30,
+            range: 500, damage: 25, knockback: 55
         },
         finisher: {
-            cost: 75,
-            cooldown: 90,
-            duration: 40,
-            range: 125,
-            damage: 32,
-            knockback: 50
+            cost: 75, cooldown: 90, duration: 40,
+            range: 115, damage: 32, knockback: 50
         }
     };
 
@@ -287,7 +241,9 @@ function attack(p, enemy, type) {
 
         if (
             hit &&
-            ["dropkick", "finisher", "clothesline"].includes(type)
+            (type === "dropkick" ||
+             type === "finisher" ||
+             type === "ultimate")
         ) {
             enemy.action = "fall";
             enemy.vy = -7;
@@ -295,17 +251,13 @@ function attack(p, enemy, type) {
         }
     }
 
-    if (type === "punch" || type === "kick" || type === "elbow") {
+    if (type === "punch" || type === "elbow") {
         p.energy = Math.min(100, p.energy + 8);
     }
 }
 
 function grapple(p, enemy) {
-    if (
-        p.cooldown > 0 ||
-        p.attackTime > 0 ||
-        p.downTime > 0
-    ) return;
+    if (p.cooldown > 0 || p.attackTime > 0 || p.downTime > 0) return;
 
     p.cooldown = 55;
     p.attackTime = 28;
@@ -323,11 +275,7 @@ function grapple(p, enemy) {
 }
 
 function slam(p, enemy, type = "slam") {
-    if (
-        p.cooldown > 0 ||
-        p.attackTime > 0 ||
-        p.downTime > 0
-    ) return;
+    if (p.cooldown > 0 || p.attackTime > 0 || p.downTime > 0) return;
 
     p.cooldown = type === "suplex" ? 85 : 75;
     p.attackTime = type === "suplex" ? 40 : 35;
@@ -339,7 +287,6 @@ function slam(p, enemy, type = "slam") {
         enemy.downTime === 0
     ) {
         const amount = type === "suplex" ? 24 : 18;
-
         const hit = damage(p, enemy, amount, 45);
 
         if (hit) {
@@ -351,40 +298,29 @@ function slam(p, enemy, type = "slam") {
     }
 }
 
-/* PIN SYSTEM */
-
 function startPin(room, p, enemy) {
-    if (
-        room.pin ||
-        p.cooldown > 0 ||
-        p.downTime > 0
-    ) return;
+    if (room.pin || p.cooldown > 0 || p.downTime > 0) return;
 
-    if (
-        enemy.downTime <= 0 ||
-        enemy.y < FLOOR - 5 ||
-        !closeTo(p, enemy, 100)
-    ) return;
+    if (enemy.downTime <= 0 || enemy.y < FLOOR - 5) return;
+    if (!closeTo(p, enemy, 100)) return;
 
     room.pin = {
         attackerSlot: p.slot,
         targetSlot: enemy.slot,
         count: 0,
-        timer: 0,
-        kickoutAttempts: 0
+        timer: 0
     };
 
     p.action = "pin";
-    p.attackTime = 110;
-    p.cooldown = 110;
+    p.attackTime = 100;
 
-    io.to(room.code).emit("pin:start", {
+    io.to(room.code).emit("match:pin", {
         attacker: p.name,
-        defender: enemy.name,
+        target: enemy.name,
         count: 0
     });
 
-    io.to(room.code).emit("match:pin", {
+    io.to(room.code).emit("pin:start", {
         attacker: p.name,
         target: enemy.name,
         count: 0
@@ -394,48 +330,38 @@ function startPin(room, p, enemy) {
 function tryKickout(room, p) {
     if (!room.pin || room.pin.targetSlot !== p.slot) return;
 
-    const attacker = room.fighters[room.pin.attackerSlot];
+    const power = p.hp > 25 ? 0.75 : 0.55;
 
-    if (!attacker) return;
+    if (Math.random() < power) {
+        const attacker = room.fighters[room.pin.attackerSlot];
 
-    room.pin.kickoutAttempts++;
-
-    // Each kick-out press has a fair chance of escaping.
-    const success = Math.random() < 0.45;
-
-    if (success) {
-        attacker.action = "idle";
-        attacker.attackTime = 0;
+        if (attacker) {
+            attacker.action = "idle";
+            attacker.attackTime = 0;
+        }
 
         p.action = "fall";
         p.downTime = 35;
 
         room.pin = null;
 
-        io.to(room.code).emit("pin:end", {
-            reason: "escape"
-        });
-
         io.to(room.code).emit("match:pin_result", {
             result: "KICK OUT!",
             winner: null
         });
 
-        return;
-    }
+        io.to(room.code).emit("pin:end", {
+            result: "KICK OUT!"
+        });
 
-    io.to(room.code).emit("pin:kickout", {
-        player: p.name,
-        success: false
-    });
+        io.to(room.code).emit("pin:kickout", {
+            player: p.name
+        });
+    }
 }
 
 function runRopes(p) {
-    if (
-        p.cooldown > 0 ||
-        p.downTime > 0 ||
-        p.ropeTime > 0
-    ) return;
+    if (p.cooldown > 0 || p.downTime > 0 || p.ropeTime > 0) return;
 
     const nearLeft = p.x < 150;
     const nearRight = p.x > WIDTH - 150;
@@ -444,33 +370,23 @@ function runRopes(p) {
 
     p.ropeTime = 35;
     p.cooldown = 40;
-    p.action = "ropeBounce";
+    p.action = "rope";
     p.vx = nearLeft ? 15 : -15;
     p.facing = nearLeft ? 1 : -1;
 }
-
-/* REFEREE */
 
 function updatePin(room) {
     if (!room.pin) return;
 
     const pin = room.pin;
-
     const attacker = room.fighters[pin.attackerSlot];
     const target = room.fighters[pin.targetSlot];
 
-    if (
-        !attacker ||
-        !target ||
-        target.downTime <= 0 ||
-        target.hp <= 0
-    ) {
+    if (!attacker || !target || target.downTime <= 0) {
         room.pin = null;
-
         io.to(room.code).emit("pin:end", {
-            reason: "escape"
+            result: "PIN CANCELLED"
         });
-
         return;
     }
 
@@ -480,15 +396,13 @@ function updatePin(room) {
         pin.timer = 0;
         pin.count++;
 
-        io.to(room.code).emit("referee:count", {
-            count: pin.count,
-            attacker: attacker.name,
-            defender: target.name
-        });
-
         io.to(room.code).emit("match:pin", {
             attacker: attacker.name,
             target: target.name,
+            count: pin.count
+        });
+
+        io.to(room.code).emit("referee:count", {
             count: pin.count
         });
 
@@ -497,8 +411,6 @@ function updatePin(room) {
         }
     }
 }
-
-/* MAIN GAME LOOP */
 
 function updateRoom(room) {
     if (!room.started || room.over || !room.fighters) return;
@@ -518,7 +430,6 @@ function updateRoom(room) {
         p.invulnerable = Math.max(0, p.invulnerable - 1);
         p.grappleTime = Math.max(0, p.grappleTime - 1);
         p.ropeTime = Math.max(0, p.ropeTime - 1);
-
         p.animation += 0.12;
 
         if (p.downTime > 0) {
@@ -568,8 +479,7 @@ function updateRoom(room) {
             input.jump &&
             p.y >= FLOOR &&
             p.grappleTime === 0 &&
-            p.downTime === 0 &&
-            !room.pin
+            p.downTime === 0
         ) {
             p.vy = -15;
             p.action = "jump";
@@ -585,9 +495,7 @@ function updateRoom(room) {
                 p.vy = 0;
 
                 if (p.action === "jump" || p.action === "fall") {
-                    if (p.downTime === 0) {
-                        p.action = "idle";
-                    }
+                    if (p.downTime === 0) p.action = "idle";
                 }
             }
         }
@@ -602,33 +510,41 @@ function updateRoom(room) {
             }
         }
 
-        if (
-            input.dash &&
-            p.dashTime === 0 &&
-            p.downTime === 0
-        ) {
+        if (input.dash && p.dashTime === 0 && p.downTime === 0) {
             p.dashTime = 10;
             p.energy = Math.min(100, p.energy + 3);
             p.action = "dash";
             input.dash = false;
         }
 
-        const actionMoves = [
-            "punch",
-            "kick",
-            "elbow",
-            "clothesline",
-            "dropkick",
-            "blast",
-            "ultimate",
-            "finisher"
-        ];
+        if (input.punch) {
+            attack(p, enemy, "punch");
+            input.punch = false;
+        }
 
-        for (const move of actionMoves) {
-            if (input[move]) {
-                attack(p, enemy, move);
-                input[move] = false;
-            }
+        if (input.elbow) {
+            attack(p, enemy, "elbow");
+            input.elbow = false;
+        }
+
+        if (input.dropkick) {
+            attack(p, enemy, "dropkick");
+            input.dropkick = false;
+        }
+
+        if (input.blast) {
+            attack(p, enemy, "blast");
+            input.blast = false;
+        }
+
+        if (input.ultimate) {
+            attack(p, enemy, "ultimate");
+            input.ultimate = false;
+        }
+
+        if (input.finisher) {
+            attack(p, enemy, "finisher");
+            input.finisher = false;
         }
 
         if (input.grapple) {
@@ -662,10 +578,7 @@ function updateRoom(room) {
         }
 
         if (input.taunt) {
-            if (
-                p.cooldown === 0 &&
-                p.downTime === 0
-            ) {
+            if (p.cooldown === 0 && p.downTime === 0) {
                 p.action = "taunt";
                 p.attackTime = 20;
                 p.cooldown = 25;
@@ -681,10 +594,7 @@ function updateRoom(room) {
 
     updatePin(room);
 
-    if (
-        !room.over &&
-        (a.hp <= 0 || b.hp <= 0 || room.time <= 0)
-    ) {
+    if (!room.over && (a.hp <= 0 || b.hp <= 0 || room.time <= 0)) {
         let winner = "DRAW";
 
         if (a.hp > b.hp) winner = a.name;
@@ -696,11 +606,8 @@ function updateRoom(room) {
     sendState(room);
 }
 
-/* ROOM MANAGEMENT */
-
 function leaveRoom(socket) {
     const code = socket.data.roomCode;
-
     if (!code) return;
 
     const room = rooms.get(code);
@@ -717,7 +624,6 @@ function leaveRoom(socket) {
     }
 
     socket.leave(code);
-
     io.to(code).emit("player:left");
 
     if (!room.players[0] && !room.players[1]) {
@@ -730,7 +636,6 @@ function leaveRoom(socket) {
         room.fighters = null;
         room.over = false;
         room.pin = null;
-        room.champion = null;
 
         room.loop = setInterval(
             () => updateRoom(room),
@@ -741,10 +646,7 @@ function leaveRoom(socket) {
     }
 }
 
-/* SOCKET EVENTS */
-
 io.on("connection", socket => {
-
     socket.on("room:create", (data, callback) => {
         if (socket.data.roomCode) {
             leaveRoom(socket);
@@ -758,10 +660,7 @@ io.on("connection", socket => {
 
         const room = {
             code,
-            players: [
-                { id: socket.id, name },
-                null
-            ],
+            players: [{ id: socket.id, name }, null],
             fighters: null,
             started: false,
             over: false,
@@ -773,7 +672,6 @@ io.on("connection", socket => {
         };
 
         rooms.set(code, room);
-
         socket.join(code);
         socket.data.roomCode = code;
 
@@ -783,11 +681,7 @@ io.on("connection", socket => {
         );
 
         if (typeof callback === "function") {
-            callback({
-                ok: true,
-                code,
-                slot: 0
-            });
+            callback({ ok: true, code, slot: 0 });
         }
 
         sendRoom(room);
@@ -798,9 +692,7 @@ io.on("connection", socket => {
             leaveRoom(socket);
         }
 
-        const code = String(data?.code || "")
-            .replace(/\D/g, "");
-
+        const code = String(data?.code || "").replace(/\D/g, "");
         const room = rooms.get(code);
 
         if (!/^\d{4}$/.test(code) || !room) {
@@ -827,20 +719,13 @@ io.on("connection", socket => {
             .trim()
             .slice(0, 18) || "Player 2";
 
-        room.players[1] = {
-            id: socket.id,
-            name
-        };
+        room.players[1] = { id: socket.id, name };
 
         socket.join(code);
         socket.data.roomCode = code;
 
         if (typeof callback === "function") {
-            callback({
-                ok: true,
-                code,
-                slot: 1
-            });
+            callback({ ok: true, code, slot: 1 });
         }
 
         sendRoom(room);
@@ -858,30 +743,7 @@ io.on("connection", socket => {
 
         if (slot === -1 || !room.fighters) return;
 
-        const allowed = [
-            "left",
-            "right",
-            "jump",
-            "punch",
-            "kick",
-            "elbow",
-            "clothesline",
-            "dropkick",
-            "blast",
-            "shield",
-            "dash",
-            "ultimate",
-            "finisher",
-            "grapple",
-            "slam",
-            "suplex",
-            "taunt",
-            "rope",
-            "pin",
-            "kickout"
-        ];
-
-        if (!allowed.includes(data?.action)) return;
+        if (!ALLOWED_ACTIONS.includes(data?.action)) return;
 
         room.fighters[slot].inputs[data.action] =
             !!data.pressed;
