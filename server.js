@@ -1,561 +1,319 @@
 
-"use strict";
-
 const express = require("express");
 const http = require("http");
-const path = require("path");
 const { Server } = require("socket.io");
+const path = require("path");
 
 const app = express();
 const server = http.createServer(app);
-
-const io = new Server(server, {
-    cors: { origin: "*" },
-    pingInterval: 25000,
-    pingTimeout: 20000,
-    maxHttpBufferSize: 1e6
-});
-
-const PORT = process.env.PORT || 3000;
-const rooms = new Map();
+const io = new Server(server);
 
 app.use(express.static(__dirname));
+app.get("/", (req, res) => res.sendFile(path.join(__dirname, "index.html")));
+app.get("/health", (req, res) => res.json({ ok: true }));
 
-app.get("/", (req, res) => {
-    res.sendFile(path.join(__dirname, "index.html"));
-});
+const rooms = new Map();
+const WIDTH = 900;
+const FLOOR = 320;
+const ROUND_TIME = 90;
 
-app.get("/health", (req, res) => {
-    res.json({
-        ok: true,
-        status: "TOLTU VS ROBSAN CYBER ARENA V2 ONLINE",
-        rooms: rooms.size
-    });
-});
-
-const INPUT_KEYS = [
-    "left", "right", "jump", "dash",
-    "punch", "blast", "shield", "ultimate"
-];
-
-const ACTIONS = [
-    "idle", "run", "jump", "dash",
-    "punch", "blast", "shield", "ultimate"
-];
-
-/* UTILITIES */
-
-function cleanCode(value) {
-    return String(value || "")
-        .toUpperCase()
-        .replace(/[^A-Z0-9]/g, "")
-        .slice(0, 6);
-}
-
-function cleanName(value, fallback) {
-    const name = String(value || fallback)
-        .replace(/[<>]/g, "")
-        .trim()
-        .slice(0, 16);
-
-    return name || fallback;
-}
-
-function generateRoomCode() {
-    const characters = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-
+function makeCode() {
     let code;
-
     do {
-        code = "";
-
-        for (let i = 0; i < 6; i++) {
-            code += characters[
-                Math.floor(Math.random() * characters.length)
-            ];
-        }
+        code = String(Math.floor(1000 + Math.random() * 9000));
     } while (rooms.has(code));
-
     return code;
 }
 
-function safeNumber(value, fallback, min, max) {
-    const number = Number(value);
-
-    if (!Number.isFinite(number)) return fallback;
-
-    return Math.max(min, Math.min(max, number));
-}
-
-/* GAME */
-
-function createGame() {
+function makeFighter(slot, name) {
     return {
-        status: "playing",
-        tick: 0,
-        time: 90,
-        winner: null,
-
-        fighters: [
-            {
-                x: 180,
-                y: 0,
-                vx: 0,
-                vy: 0,
-                hp: 100,
-                energy: 100,
-                face: 1,
-                action: "idle",
-                cool: 0,
-                shield: 0,
-                jumps: 0,
-                combo: 0,
-                comboTime: 0,
-                score: 0
-            },
-            {
-                x: 770,
-                y: 0,
-                vx: 0,
-                vy: 0,
-                hp: 100,
-                energy: 100,
-                face: -1,
-                action: "idle",
-                cool: 0,
-                shield: 0,
-                jumps: 0,
-                combo: 0,
-                comboTime: 0,
-                score: 0
-            }
-        ]
+        slot,
+        name,
+        x: slot === 0 ? 180 : 675,
+        y: FLOOR,
+        vy: 0,
+        hp: 100,
+        energy: 0,
+        facing: slot === 0 ? 1 : -1,
+        action: "idle",
+        shield: false,
+        inputs: {},
+        cooldown: 0,
+        attackTime: 0,
+        dashTime: 0,
+        hitFlash: 0
     };
 }
 
-function safeInput(input) {
-    const result = {};
-
-    for (const key of INPUT_KEYS) {
-        result[key] = !!(input && input[key]);
-    }
-
-    return result;
-}
-
-function safeGameState(state) {
-    if (
-        !state ||
-        !Array.isArray(state.fighters) ||
-        state.fighters.length !== 2
-    ) {
-        return null;
-    }
-
-    const fighters = state.fighters.map(f => {
-        if (!f || typeof f !== "object") return null;
-
-        return {
-            x: safeNumber(f.x, 180, 0, 950),
-            y: safeNumber(f.y, 0, -200, 0),
-            vx: safeNumber(f.vx, 0, -20, 20),
-            vy: safeNumber(f.vy, 0, -20, 20),
-
-            hp: safeNumber(f.hp, 100, 0, 100),
-            energy: safeNumber(f.energy, 100, 0, 100),
-
-            face: Number(f.face) < 0 ? -1 : 1,
-
-            action: ACTIONS.includes(f.action)
-                ? f.action
-                : "idle",
-
-            cool: safeNumber(f.cool, 0, 0, 10),
-            shield: safeNumber(f.shield, 0, 0, 10),
-            jumps: safeNumber(f.jumps, 0, 0, 2),
-            combo: safeNumber(f.combo, 0, 0, 100),
-            comboTime: safeNumber(f.comboTime, 0, 0, 10),
-            score: safeNumber(f.score, 0, 0, 100000)
-        };
-    });
-
-    if (fighters.some(f => !f)) return null;
-
+function publicFighter(p) {
     return {
-        status: state.status === "finished"
-            ? "finished"
-            : "playing",
-
-        tick: safeNumber(state.tick, 0, 0, 100000000),
-        time: safeNumber(state.time, 90, 0, 90),
-
-        fighters,
-
-        winner:
-            state.winner === 0 || state.winner === 1
-                ? state.winner
-                : null
-    };
-}
-
-/* ROOM INFORMATION */
-
-function publicState(room) {
-    return {
-        code: room.code,
-
-        players: room.players.map(player => {
-            if (!player) return null;
-
-            return {
-                name: player.name,
-                ready: true
-            };
-        }),
-
-        state: room.state
+        name: p.name,
+        x: p.x,
+        y: p.y,
+        hp: p.hp,
+        energy: p.energy,
+        facing: p.facing,
+        action: p.action,
+        shield: p.shield,
+        hitFlash: p.hitFlash
     };
 }
 
 function sendRoom(room) {
-    io.to(room.code).emit("room:update", publicState(room));
+    io.to(room.code).emit("room:update", {
+        players: room.players.map(p => p ? { name: p.name } : null)
+    });
 }
 
-function getRoom(socket) {
-    const code = socket.data.room;
+function startGame(room) {
+    if (room.started || !room.players[0] || !room.players[1]) return;
 
-    if (!code) return null;
+    room.started = true;
+    room.time = ROUND_TIME;
+    room.round = 1;
+    room.over = false;
+    room.fighters = [
+        makeFighter(0, room.players[0].name),
+        makeFighter(1, room.players[1].name)
+    ];
 
-    const room = rooms.get(code);
+    io.to(room.code).emit("game:start", {
+        round: room.round,
+        time: room.time
+    });
 
-    if (!room) return null;
-
-    const slot = socket.data.slot;
-
-    if (slot !== 0 && slot !== 1) return null;
-
-    const player = room.players[slot];
-
-    if (!player || player.id !== socket.id) return null;
-
-    return room;
+    sendState(room);
 }
 
-function startIfReady(room) {
-    if (!room.players[0] || !room.players[1]) return;
-
-    room.state = createGame();
-    room.startedAt = Date.now();
-    room.lastUpdate = 0;
-    room.inputs = [{}, {}];
-    room.rematchVotes.clear();
-
-    sendRoom(room);
-
-    io.to(room.code).emit("game:start", room.state);
-
-    console.log("MATCH STARTED:", room.code);
+function sendState(room) {
+    if (!room.fighters) return;
+    io.to(room.code).emit("game:state", {
+        players: room.fighters.map(publicFighter),
+        time: room.time,
+        round: room.round,
+        over: room.over
+    });
 }
 
-/* LEAVE ROOM */
+function hitTarget(attacker, target, damage, range) {
+    if (attacker.cooldown > 0 || attacker.attackTime > 0) return;
+
+    attacker.cooldown = 22;
+    attacker.attackTime = 12;
+    attacker.action = "punch";
+    attacker.energy = Math.min(100, attacker.energy + 12);
+
+    const distance = Math.abs(attacker.x - target.x);
+    const inFront = (target.x - attacker.x) * attacker.facing > 0;
+
+    if (distance < range && inFront && !target.shield) {
+        target.hp = Math.max(0, target.hp - damage);
+        target.hitFlash = 9;
+        target.x += attacker.facing * 24;
+    }
+}
+
+function updateRoom(room) {
+    if (!room.started || room.over || !room.fighters) return;
+
+    room.time = Math.max(0, room.time - 1 / 30);
+
+    const [a, b] = room.fighters;
+
+    for (const p of room.fighters) {
+        const enemy = room.fighters[1 - p.slot];
+        const input = p.inputs;
+
+        p.cooldown = Math.max(0, p.cooldown - 1);
+        p.attackTime = Math.max(0, p.attackTime - 1);
+        p.hitFlash = Math.max(0, p.hitFlash - 1);
+        p.dashTime = Math.max(0, p.dashTime - 1);
+
+        p.shield = !!input.shield;
+
+        if (p.attackTime === 0 && !p.shield) p.action = "idle";
+
+        if (input.left) {
+            p.x -= p.dashTime > 0 ? 12 : 5;
+            p.facing = -1;
+        }
+        if (input.right) {
+            p.x += p.dashTime > 0 ? 12 : 5;
+            p.facing = 1;
+        }
+
+        if (input.jump && p.y >= FLOOR) {
+            p.vy = -15;
+            p.action = "jump";
+            input.jump = false;
+        }
+
+        if (p.y < FLOOR || p.vy < 0) {
+            p.y += p.vy;
+            p.vy += 0.8;
+            if (p.y >= FLOOR) {
+                p.y = FLOOR;
+                p.vy = 0;
+            }
+        }
+
+        if (input.dash && p.dashTime === 0) {
+            p.dashTime = 9;
+            p.energy = Math.min(100, p.energy + 4);
+            input.dash = false;
+        }
+
+        if (input.punch) {
+            hitTarget(p, enemy, 8, 105);
+            input.punch = false;
+        }
+
+        if (input.blast && p.cooldown === 0 && p.energy >= 15) {
+            p.energy -= 15;
+            p.cooldown = 35;
+            p.attackTime = 18;
+            p.action = "blast";
+
+            if (Math.abs(p.x - enemy.x) < 390 &&
+                (enemy.x - p.x) * p.facing > 0 &&
+                !enemy.shield) {
+                enemy.hp = Math.max(0, enemy.hp - 12);
+                enemy.hitFlash = 10;
+            }
+            input.blast = false;
+        }
+
+        if (input.ultimate && p.cooldown === 0 && p.energy >= 60) {
+            p.energy -= 60;
+            p.cooldown = 65;
+            p.attackTime = 25;
+            p.action = "ultimate";
+
+            if (Math.abs(p.x - enemy.x) < 500 &&
+                (enemy.x - p.x) * p.facing > 0 &&
+                !enemy.shield) {
+                enemy.hp = Math.max(0, enemy.hp - 25);
+                enemy.hitFlash = 14;
+            }
+            input.ultimate = false;
+        }
+
+        p.x = Math.max(35, Math.min(WIDTH - 80, p.x));
+    }
+
+    if (a.hp <= 0 || b.hp <= 0 || room.time <= 0) {
+        room.over = true;
+        let winner = "DRAW";
+        if (a.hp > b.hp) winner = a.name;
+        if (b.hp > a.hp) winner = b.name;
+        io.to(room.code).emit("game:over", { winner });
+    }
+
+    sendState(room);
+}
 
 function leaveRoom(socket) {
-    const room = getRoom(socket);
+    const code = socket.data.roomCode;
+    if (!code) return;
+
+    const room = rooms.get(code);
+    socket.data.roomCode = null;
 
     if (!room) return;
 
-    const code = room.code;
-    const slot = socket.data.slot;
-
-    room.players[slot] = null;
-    room.inputs[slot] = {};
+    const slot = room.players.findIndex(p => p && p.id === socket.id);
+    if (slot !== -1) room.players[slot] = null;
 
     socket.leave(code);
-
-    delete socket.data.room;
-    delete socket.data.slot;
-
     io.to(code).emit("player:left");
 
-    console.log("PLAYER LEFT:", code, "SLOT:", slot);
-
     if (!room.players[0] && !room.players[1]) {
+        clearInterval(room.loop);
         rooms.delete(code);
-        console.log("ROOM DELETED:", code);
-        return;
+    } else {
+        clearInterval(room.loop);
+        room.started = false;
+        room.fighters = null;
+        room.over = false;
+        sendRoom(room);
     }
-
-    room.state = {
-        status: "waiting",
-        tick: 0,
-        time: 90,
-        fighters: [],
-        winner: null
-    };
-
-    room.rematchVotes.clear();
-
-    sendRoom(room);
 }
-
-/* SOCKET CONNECTIONS */
 
 io.on("connection", socket => {
 
-    console.log("PLAYER CONNECTED:", socket.id);
-
-    /* CREATE ROOM */
-
-    socket.on("room:create", (data = {}, callback = () => {}) => {
-
-        if (socket.data.room) {
-            return callback({
-                ok: false,
-                error: "You are already in a room."
-            });
-        }
-
-        const code = generateRoomCode();
+    socket.on("room:create", (data, callback) => {
+        const code = makeCode();
+        const name = String(data?.name || "Player 1").slice(0, 18);
 
         const room = {
             code,
-
-            players: [
-                {
-                    id: socket.id,
-                    name: cleanName(data.name, "Robsan")
-                },
-                null
-            ],
-
-            state: {
-                status: "waiting",
-                tick: 0,
-                time: 90,
-                fighters: [],
-                winner: null
-            },
-
-            inputs: [{}, {}],
-
-            lastUpdate: 0,
-            startedAt: null,
-            rematchVotes: new Set()
+            players: [{ id: socket.id, name }, null],
+            fighters: null,
+            started: false,
+            over: false,
+            time: ROUND_TIME,
+            round: 1,
+            loop: null
         };
 
         rooms.set(code, room);
-
         socket.join(code);
+        socket.data.roomCode = code;
 
-        socket.data.room = code;
-        socket.data.slot = 0;
+        room.loop = setInterval(() => updateRoom(room), 1000 / 30);
 
-        console.log("ROOM CREATED:", code);
-
-        // Return the room code to the creator.
-        callback({
-            ok: true,
-            code: code,
-            slot: 0
-        });
-
+        if (typeof callback === "function") {
+            callback({ ok: true, code, slot: 0 });
+        }
         sendRoom(room);
     });
 
-    /* JOIN ROOM */
-
-    socket.on("room:join", (data = {}, callback = () => {}) => {
-
-        if (socket.data.room) {
-            return callback({
-                ok: false,
-                error: "Leave your current room first."
-            });
-        }
-
-        const code = cleanCode(data.code);
+    socket.on("room:join", (data, callback) => {
+        const code = String(data?.code || "").replace(/\D/g, "");
         const room = rooms.get(code);
 
-        if (!room) {
-            return callback({
-                ok: false,
-                error: "Room not found. Check the code."
-            });
+        if (!/^\d{4}$/.test(code) || !room) {
+            if (typeof callback === "function") callback({ ok: false, error: "Room not found. Check the 4-digit code." });
+            return;
         }
 
         if (room.players[1]) {
-            return callback({
-                ok: false,
-                error: "This room already has two players."
-            });
+            if (typeof callback === "function") callback({ ok: false, error: "This room is full." });
+            return;
         }
 
-        room.players[1] = {
-            id: socket.id,
-            name: cleanName(data.name, "Player 2")
-        };
+        const name = String(data?.name || "Player 2").slice(0, 18);
+        room.players[1] = { id: socket.id, name };
 
         socket.join(code);
-
-        socket.data.room = code;
-        socket.data.slot = 1;
-
-        console.log("PLAYER JOINED:", code);
-
-        callback({
-            ok: true,
-            code: code,
-            slot: 1
-        });
-
-        sendRoom(room);
-
-        startIfReady(room);
-    });
-
-    /* PLAYER INPUT */
-
-    socket.on("player:input", input => {
-
-        const room = getRoom(socket);
-
-        if (!room || room.state.status !== "playing") return;
-
-        const slot = socket.data.slot;
-
-        room.inputs[slot] = safeInput(input);
-
-        // Player 2 sends controls to Player 1.
-        if (slot === 1) {
-            socket.to(room.code).volatile.emit("player:input", {
-                slot: 1,
-                input: room.inputs[1]
-            });
-        }
-    });
-
-    /* PLAYER 1 GAME STATE */
-
-    socket.on("game:state", state => {
-
-        const room = getRoom(socket);
-
-        if (!room || socket.data.slot !== 0) return;
-
-        if (room.state.status !== "playing") return;
-
-        const now = Date.now();
-
-        // Limit network updates.
-        if (now - room.lastUpdate < 15) return;
-
-        const safe = safeGameState(state);
-
-        if (!safe) return;
-
-        room.lastUpdate = now;
-
-        const wasPlaying = room.state.status === "playing";
-
-        room.state = safe;
-
-        socket.to(room.code).volatile.emit(
-            "game:state",
-            room.state
-        );
-
-        if (wasPlaying && safe.status === "finished") {
-            io.to(room.code).emit("game:over", room.state);
-
-            console.log("MATCH FINISHED:", room.code);
-        }
-    });
-
-    /* REMATCH */
-
-    socket.on("game:rematch", callback => {
-
-        const room = getRoom(socket);
-
-        if (!room) {
-            if (typeof callback === "function") {
-                callback({
-                    ok: false,
-                    error: "Room not found."
-                });
-            }
-            return;
-        }
-
-        if (!room.players[0] || !room.players[1]) {
-            if (typeof callback === "function") {
-                callback({
-                    ok: false,
-                    error: "Both players must be connected."
-                });
-            }
-            return;
-        }
-
-        if (room.state.status !== "finished") {
-            if (typeof callback === "function") {
-                callback({
-                    ok: false,
-                    error: "The match is not finished."
-                });
-            }
-            return;
-        }
-
-        room.rematchVotes.add(socket.id);
+        socket.data.roomCode = code;
 
         if (typeof callback === "function") {
-            callback({ ok: true });
+            callback({ ok: true, code, slot: 1 });
         }
 
-        if (room.rematchVotes.size === 2) {
-            startIfReady(room);
-        }
+        sendRoom(room);
+        startGame(room);
     });
 
-    /* LEAVE */
+    socket.on("player:input", data => {
+        const room = rooms.get(socket.data.roomCode);
+        if (!room || !room.started || room.over) return;
 
-    socket.on("room:leave", () => {
-        leaveRoom(socket);
+        const slot = room.players.findIndex(p => p && p.id === socket.id);
+        if (slot === -1) return;
+
+        const allowed = ["left", "right", "jump", "punch", "blast", "shield", "dash", "ultimate"];
+        if (!allowed.includes(data?.action)) return;
+
+        room.fighters[slot].inputs[data.action] = !!data.pressed;
     });
 
-    /* DISCONNECT */
-
-    socket.on("disconnect", () => {
-
-        console.log("PLAYER DISCONNECTED:", socket.id);
-
-        leaveRoom(socket);
-    });
+    socket.on("room:leave", () => leaveRoom(socket));
+    socket.on("disconnect", () => leaveRoom(socket));
 });
 
-/* CLEAN EMPTY ROOMS */
-
-setInterval(() => {
-
-    for (const [code, room] of rooms) {
-
-        if (!room.players[0] && !room.players[1]) {
-            rooms.delete(code);
-        }
-
-    }
-
-}, 60000);
-
-/* START SERVER */
-
-server.listen(PORT, "0.0.0.0", () => {
-
-    console.log("----------------------------------");
-    console.log(" TOLTU VS ROBSAN CYBER ARENA V2");
-    console.log(" SERVER ONLINE");
-    console.log(" PORT:", PORT);
-    console.log("----------------------------------");
-
+const PORT = process.env.PORT || 3000;
+server.listen(PORT, () => {
+    console.log("TOLTU VS ROBSAN running on port " + PORT);
 });
