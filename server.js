@@ -1,4 +1,3 @@
-
 const express = require("express");
 const http = require("http");
 const { Server } = require("socket.io");
@@ -15,8 +14,9 @@ app.get("/", (req, res) => {
 app.get("/health", (req, res) => res.json({ ok: true }));
 
 const rooms = new Map();
+
 const WIDTH = 900;
-const FLOOR = 315;
+const FLOOR = 375;
 const ROUND_TIME = 180;
 const FPS = 30;
 
@@ -35,6 +35,7 @@ function makeFighter(slot, name) {
         x: slot === 0 ? 210 : 690,
         y: FLOOR,
         vy: 0,
+        vx: 0,
         hp: 100,
         energy: 0,
         facing: slot === 0 ? 1 : -1,
@@ -47,7 +48,9 @@ function makeFighter(slot, name) {
         hitFlash: 0,
         animation: 0,
         grappleTime: 0,
-        invulnerable: 0
+        invulnerable: 0,
+        downTime: 0,
+        ropeTime: 0
     };
 }
 
@@ -58,6 +61,7 @@ function publicFighter(p) {
         x: p.x,
         y: p.y,
         vy: p.vy,
+        vx: p.vx,
         hp: p.hp,
         energy: p.energy,
         facing: p.facing,
@@ -66,13 +70,17 @@ function publicFighter(p) {
         hitFlash: p.hitFlash,
         animation: p.animation,
         grappleTime: p.grappleTime,
-        invulnerable: p.invulnerable
+        invulnerable: p.invulnerable,
+        downTime: p.downTime,
+        ropeTime: p.ropeTime
     };
 }
 
 function sendRoom(room) {
     io.to(room.code).emit("room:update", {
-        players: room.players.map(p => p ? { name: p.name } : null)
+        players: room.players.map(p =>
+            p ? { name: p.name } : null
+        )
     });
 }
 
@@ -83,7 +91,10 @@ function sendState(room) {
         players: room.fighters.map(publicFighter),
         time: room.time,
         round: room.round,
-        over: room.over
+        over: room.over,
+        pinCount: room.pin ? room.pin.count : 0,
+        pinningSlot: room.pin ? room.pin.attackerSlot : null,
+        champion: room.champion || null
     });
 }
 
@@ -94,6 +105,8 @@ function startGame(room) {
     room.time = ROUND_TIME;
     room.round = 1;
     room.over = false;
+    room.pin = null;
+    room.champion = null;
 
     room.fighters = [
         makeFighter(0, room.players[0].name),
@@ -105,11 +118,38 @@ function startGame(room) {
         time: room.time
     });
 
+    io.to(room.code).emit("game:entrance", {
+        players: room.fighters.map(p => p.name)
+    });
+
+    sendState(room);
+}
+
+function finishMatch(room, winner, reason) {
+    if (room.over) return;
+
+    room.over = true;
+    room.pin = null;
+    room.champion = winner === "DRAW" ? null : winner;
+
+    io.to(room.code).emit("game:over", {
+        winner,
+        reason,
+        champion: room.champion
+    });
+
+    io.to(room.code).emit("match:pin_result", {
+        result: reason === "pin" ? "PIN!" : "MATCH OVER",
+        winner
+    });
+
     sendState(room);
 }
 
 function damage(attacker, target, amount, knockback = 20) {
-    if (target.shield || target.invulnerable > 0) return false;
+    if (target.shield || target.invulnerable > 0 || target.downTime > 0) {
+        return false;
+    }
 
     target.hp = Math.max(0, target.hp - amount);
     target.hitFlash = 12;
@@ -127,73 +167,189 @@ function closeTo(a, b, range) {
 }
 
 function attack(p, enemy, type) {
-    if (p.cooldown > 0 || p.attackTime > 0) return;
+    if (p.cooldown > 0 || p.attackTime > 0 || p.downTime > 0) return;
 
     const distance = Math.abs(p.x - enemy.x);
     const inFront = (enemy.x - p.x) * p.facing > 0;
 
-    if (type === "punch") {
-        p.cooldown = 20;
-        p.attackTime = 12;
-        p.action = "punch";
+    const moves = {
+        punch: {
+            cost: 0, cooldown: 20, duration: 12,
+            range: 105, damage: 7, knockback: 22
+        },
+        elbow: {
+            cost: 0, cooldown: 28, duration: 16,
+            range: 115, damage: 10, knockback: 28
+        },
+        dropkick: {
+            cost: 10, cooldown: 45, duration: 25,
+            range: 160, damage: 14, knockback: 38
+        },
+        blast: {
+            cost: 15, cooldown: 35, duration: 18,
+            range: 420, damage: 12, knockback: 32
+        },
+        ultimate: {
+            cost: 60, cooldown: 65, duration: 30,
+            range: 500, damage: 25, knockback: 55
+        },
+        finisher: {
+            cost: 75, cooldown: 90, duration: 40,
+            range: 115, damage: 32, knockback: 50
+        }
+    };
+
+    const move = moves[type];
+    if (!move || p.energy < move.cost) return;
+
+    p.energy -= move.cost;
+    p.cooldown = move.cooldown;
+    p.attackTime = move.duration;
+    p.action = type;
+
+    if (distance <= move.range && inFront) {
+        const hit = damage(p, enemy, move.damage, move.knockback);
+
+        if (hit && (type === "dropkick" || type === "finisher")) {
+            enemy.action = "fall";
+            enemy.vy = -7;
+            enemy.downTime = type === "finisher" ? 150 : 90;
+        }
+    }
+
+    if (type === "punch" || type === "elbow") {
         p.energy = Math.min(100, p.energy + 8);
-
-        if (distance < 105 && inFront) {
-            damage(p, enemy, 7, 22);
-        }
-    }
-
-    if (type === "blast" && p.energy >= 15) {
-        p.energy -= 15;
-        p.cooldown = 35;
-        p.attackTime = 18;
-        p.action = "blast";
-
-        if (distance < 420 && inFront) {
-            damage(p, enemy, 12, 32);
-        }
-    }
-
-    if (type === "ultimate" && p.energy >= 60) {
-        p.energy -= 60;
-        p.cooldown = 65;
-        p.attackTime = 30;
-        p.action = "ultimate";
-
-        if (distance < 500 && inFront) {
-            damage(p, enemy, 25, 55);
-        }
     }
 }
 
 function grapple(p, enemy) {
-    if (p.cooldown > 0 || p.attackTime > 0) return;
+    if (p.cooldown > 0 || p.attackTime > 0 || p.downTime > 0) return;
 
     p.cooldown = 55;
     p.attackTime = 28;
     p.action = "grapple";
 
     if (closeTo(p, enemy, 95) &&
-        (enemy.x - p.x) * p.facing > 0) {
+        (enemy.x - p.x) * p.facing > 0 &&
+        enemy.downTime === 0) {
         p.grappleTime = 20;
         enemy.action = "grabbed";
         enemy.grappleTime = 20;
     }
 }
 
-function slam(p, enemy) {
-    if (p.cooldown > 0 || p.attackTime > 0) return;
+function slam(p, enemy, type = "slam") {
+    if (p.cooldown > 0 || p.attackTime > 0 || p.downTime > 0) return;
 
-    p.cooldown = 75;
-    p.attackTime = 35;
-    p.action = "slam";
+    p.cooldown = type === "suplex" ? 85 : 75;
+    p.attackTime = type === "suplex" ? 40 : 35;
+    p.action = type;
 
     if (closeTo(p, enemy, 110) &&
-        (enemy.x - p.x) * p.facing > 0) {
-        damage(p, enemy, 18, 45);
-        enemy.action = "fall";
-        enemy.vy = -5;
-        enemy.grappleTime = 0;
+        (enemy.x - p.x) * p.facing > 0 &&
+        enemy.downTime === 0) {
+
+        const amount = type === "suplex" ? 24 : 18;
+        const hit = damage(p, enemy, amount, 45);
+
+        if (hit) {
+            enemy.action = "fall";
+            enemy.vy = -7;
+            enemy.downTime = type === "suplex" ? 130 : 100;
+            enemy.grappleTime = 0;
+        }
+    }
+}
+
+function startPin(room, p, enemy) {
+    if (room.pin || p.cooldown > 0 || p.downTime > 0) return;
+
+    if (enemy.downTime <= 0 || enemy.y < FLOOR - 5) return;
+    if (!closeTo(p, enemy, 100)) return;
+
+    room.pin = {
+        attackerSlot: p.slot,
+        targetSlot: enemy.slot,
+        count: 0,
+        timer: 0
+    };
+
+    p.action = "pin";
+    p.attackTime = 100;
+
+    io.to(room.code).emit("match:pin", {
+        attacker: p.name,
+        target: enemy.name,
+        count: 0
+    });
+}
+
+function tryKickout(room, p) {
+    if (!room.pin || room.pin.targetSlot !== p.slot) return;
+
+    const power = p.hp > 25 ? 1 : 0.65;
+
+    if (Math.random() < power) {
+        const attacker = room.fighters[room.pin.attackerSlot];
+
+        if (attacker) {
+            attacker.action = "idle";
+            attacker.attackTime = 0;
+        }
+
+        p.action = "fall";
+        p.downTime = 35;
+        room.pin = null;
+
+        io.to(room.code).emit("match:pin_result", {
+            result: "KICK OUT!",
+            winner: null
+        });
+    }
+}
+
+function runRopes(p) {
+    if (p.cooldown > 0 || p.downTime > 0 || p.ropeTime > 0) return;
+
+    const nearLeft = p.x < 150;
+    const nearRight = p.x > WIDTH - 150;
+
+    if (!nearLeft && !nearRight) return;
+
+    p.ropeTime = 35;
+    p.cooldown = 40;
+    p.action = "rope";
+    p.vx = nearLeft ? 15 : -15;
+    p.facing = nearLeft ? 1 : -1;
+}
+
+function updatePin(room) {
+    if (!room.pin) return;
+
+    const pin = room.pin;
+    const attacker = room.fighters[pin.attackerSlot];
+    const target = room.fighters[pin.targetSlot];
+
+    if (!attacker || !target || target.downTime <= 0) {
+        room.pin = null;
+        return;
+    }
+
+    pin.timer++;
+
+    if (pin.timer >= FPS) {
+        pin.timer = 0;
+        pin.count++;
+
+        io.to(room.code).emit("match:pin", {
+            attacker: attacker.name,
+            target: target.name,
+            count: pin.count
+        });
+
+        if (pin.count >= 3) {
+            finishMatch(room, attacker.name, "pin");
+        }
     }
 }
 
@@ -214,30 +370,46 @@ function updateRoom(room) {
         p.dashTime = Math.max(0, p.dashTime - 1);
         p.invulnerable = Math.max(0, p.invulnerable - 1);
         p.grappleTime = Math.max(0, p.grappleTime - 1);
+        p.ropeTime = Math.max(0, p.ropeTime - 1);
         p.animation += 0.12;
+
+        if (p.downTime > 0) {
+            p.downTime--;
+
+            if (p.downTime === 0) {
+                p.action = "idle";
+                p.vy = 0;
+                p.y = FLOOR;
+            }
+        }
 
         p.shield = !!input.shield;
 
         if (p.attackTime === 0 &&
             p.grappleTime === 0 &&
+            p.downTime === 0 &&
             !p.shield &&
+            p.ropeTime === 0 &&
             p.y >= FLOOR) {
             p.action = "idle";
         }
 
-        if (input.left && !p.grappleTime) {
-            p.x -= p.dashTime > 0 ? 12 : 4.5;
-            p.facing = -1;
-            if (p.y >= FLOOR && p.attackTime === 0) p.action = "walk";
+        if (p.downTime === 0 && !room.pin) {
+            if (input.left) {
+                p.x -= p.dashTime > 0 ? 12 : 4.5;
+                p.facing = -1;
+                if (p.y >= FLOOR && p.attackTime === 0) p.action = "walk";
+            }
+
+            if (input.right) {
+                p.x += p.dashTime > 0 ? 12 : 4.5;
+                p.facing = 1;
+                if (p.y >= FLOOR && p.attackTime === 0) p.action = "walk";
+            }
         }
 
-        if (input.right && !p.grappleTime) {
-            p.x += p.dashTime > 0 ? 12 : 4.5;
-            p.facing = 1;
-            if (p.y >= FLOOR && p.attackTime === 0) p.action = "walk";
-        }
-
-        if (input.jump && p.y >= FLOOR && p.grappleTime === 0) {
+        if (input.jump && p.y >= FLOOR && p.grappleTime === 0 &&
+            p.downTime === 0) {
             p.vy = -15;
             p.action = "jump";
             input.jump = false;
@@ -250,13 +422,24 @@ function updateRoom(room) {
             if (p.y >= FLOOR) {
                 p.y = FLOOR;
                 p.vy = 0;
+
                 if (p.action === "jump" || p.action === "fall") {
-                    p.action = "idle";
+                    if (p.downTime === 0) p.action = "idle";
                 }
             }
         }
 
-        if (input.dash && p.dashTime === 0) {
+        if (p.ropeTime > 0) {
+            p.x += p.vx;
+            p.vx *= 0.94;
+
+            if (p.ropeTime === 1) {
+                p.vx = 0;
+                p.action = "idle";
+            }
+        }
+
+        if (input.dash && p.dashTime === 0 && p.downTime === 0) {
             p.dashTime = 10;
             p.energy = Math.min(100, p.energy + 3);
             p.action = "dash";
@@ -266,6 +449,16 @@ function updateRoom(room) {
         if (input.punch) {
             attack(p, enemy, "punch");
             input.punch = false;
+        }
+
+        if (input.elbow) {
+            attack(p, enemy, "elbow");
+            input.elbow = false;
+        }
+
+        if (input.dropkick) {
+            attack(p, enemy, "dropkick");
+            input.dropkick = false;
         }
 
         if (input.blast) {
@@ -278,18 +471,43 @@ function updateRoom(room) {
             input.ultimate = false;
         }
 
+        if (input.finisher) {
+            attack(p, enemy, "finisher");
+            input.finisher = false;
+        }
+
         if (input.grapple) {
             grapple(p, enemy);
             input.grapple = false;
         }
 
         if (input.slam) {
-            slam(p, enemy);
+            slam(p, enemy, "slam");
             input.slam = false;
         }
 
+        if (input.suplex) {
+            slam(p, enemy, "suplex");
+            input.suplex = false;
+        }
+
+        if (input.rope) {
+            runRopes(p);
+            input.rope = false;
+        }
+
+        if (input.pin) {
+            startPin(room, p, enemy);
+            input.pin = false;
+        }
+
+        if (input.kickout) {
+            tryKickout(room, p);
+            input.kickout = false;
+        }
+
         if (input.taunt) {
-            if (p.cooldown === 0) {
+            if (p.cooldown === 0 && p.downTime === 0) {
                 p.action = "taunt";
                 p.attackTime = 20;
                 p.cooldown = 25;
@@ -302,14 +520,15 @@ function updateRoom(room) {
         p.y = Math.min(FLOOR, p.y);
     }
 
-    if (a.hp <= 0 || b.hp <= 0 || room.time <= 0) {
-        room.over = true;
+    updatePin(room);
 
+    if (!room.over && (a.hp <= 0 || b.hp <= 0 || room.time <= 0)) {
         let winner = "DRAW";
+
         if (a.hp > b.hp) winner = a.name;
         if (b.hp > a.hp) winner = b.name;
 
-        io.to(room.code).emit("game:over", { winner });
+        finishMatch(room, winner, "knockout");
     }
 
     sendState(room);
@@ -341,10 +560,13 @@ function leaveRoom(socket) {
         room.started = false;
         room.fighters = null;
         room.over = false;
+        room.pin = null;
+
         room.loop = setInterval(
             () => updateRoom(room),
             1000 / FPS
         );
+
         sendRoom(room);
     }
 }
@@ -365,6 +587,8 @@ io.on("connection", socket => {
             over: false,
             time: ROUND_TIME,
             round: 1,
+            pin: null,
+            champion: null,
             loop: null
         };
 
@@ -439,7 +663,9 @@ io.on("connection", socket => {
         const allowed = [
             "left", "right", "jump", "punch",
             "blast", "shield", "dash", "ultimate",
-            "grapple", "slam", "taunt"
+            "grapple", "slam", "taunt",
+            "rope", "pin", "kickout",
+            "elbow", "dropkick", "suplex", "finisher"
         ];
 
         if (!allowed.includes(data?.action)) return;
@@ -455,5 +681,7 @@ io.on("connection", socket => {
 const PORT = process.env.PORT || 3000;
 
 server.listen(PORT, () => {
-    console.log("TOLTU VS ROBSAN WRESTLING ARENA running on port " + PORT);
+    console.log(
+        "TOLTU VS ROBSAN V5 WRESTLING ARENA running on port " + PORT
+    );
 });
