@@ -3,674 +3,599 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>TOLTU VS ROBSAN | CYBER ARENA V3</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>TOLTU VS ROBSAN | WRESTLING CHAMPIONSHIP</title>
 <script src="/socket.io/socket.io.js"></script>
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700;800;900&family=Inter:wght@400;500;600;700;800&display=swap');
-
-:root {
- --cyan:#00eaff;
- --purple:#a855f7;
- --pink:#ff347c;
- --bg:#050611;
- --panel:#0c1022;
- --muted:#8994b5;
-}
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Inter:wght@400;600;800;900&display=swap');
+:root{--cyan:#00eaff;--pink:#ff347c;--purple:#a855f7}
 *{box-sizing:border-box}
-body{
- margin:0;background:var(--bg);color:white;
- font-family:Inter,Arial,sans-serif;min-height:100vh;
- background-image:
- radial-gradient(ellipse at 15% 15%,#10234b 0,transparent 38%),
- radial-gradient(ellipse at 85% 80%,#29103e 0,transparent 40%);
-}
+body{margin:0;background:#050510;color:white;font-family:Inter,Arial;min-height:100vh;background-image:radial-gradient(ellipse at 20% 10%,#182453,transparent 45%),radial-gradient(ellipse at 90% 80%,#391139,transparent 45%)}
 button,input{font:inherit}
-button{cursor:pointer}
+button{cursor:pointer;touch-action:none;user-select:none}
 .hidden{display:none!important}
-header{
- padding:19px 14px;text-align:center;
- border-bottom:1px solid #25385c;
- background:#070a18eF;
-}
-.logo{
- font-family:Orbitron,sans-serif;font-weight:900;
- font-size:clamp(22px,5vw,38px);
- letter-spacing:3px;
- color:white;text-shadow:0 0 15px var(--cyan);
-}
-.logo span{color:var(--cyan)}
-.subtitle{
- font-family:Orbitron,sans-serif;color:#9ca9c9;
- font-size:10px;letter-spacing:4px;margin-top:9px;
-}
-main{max-width:1100px;margin:auto;padding:20px 14px}
-.panel{
- background:linear-gradient(145deg,#11182eec,#090d1cec);
- border:1px solid #293958;border-radius:15px;
- box-shadow:0 15px 55px #0008,inset 0 0 25px #17284a22;
- padding:20px;margin-bottom:16px;
-}
-.section-title{
- font-family:Orbitron,sans-serif;letter-spacing:2px;
- font-size:15px;color:var(--cyan);
-}
-.lobby{max-width:480px;margin:40px auto}
-.lobby h2{
- font-family:Orbitron,sans-serif;text-align:center;
- font-size:22px;letter-spacing:2px;
-}
-.lobby p{text-align:center;color:var(--muted);font-size:13px}
-input{
- width:100%;padding:15px;margin:8px 0;
- background:#070c1b;border:1px solid #344466;
- border-radius:9px;color:white;outline:none;
-}
-input:focus{border-color:var(--cyan);box-shadow:0 0 12px #00eaff33}
-.btn{
- padding:14px 17px;border:0;border-radius:8px;
- font-family:Orbitron,sans-serif;font-size:11px;
- font-weight:800;letter-spacing:1px;
- transition:.2s;
-}
-.btn:hover{filter:brightness(1.2);transform:translateY(-2px)}
-.btn-main{
- width:100%;background:linear-gradient(90deg,#00d9ff,#4779ff);
- color:#03101c;box-shadow:0 0 22px #00d9ff33;
-}
-.btn-secondary{
- width:100%;background:linear-gradient(90deg,#7937db,#b43cff);
- color:white;
-}
-.btn-danger{background:linear-gradient(90deg,#d51f58,#ff397c);color:white}
-.status{font-size:12px;color:#9baaca;margin-top:12px;text-align:center}
-.divider{border:0;border-top:1px solid #263653;margin:22px 0}
+header{text-align:center;padding:18px 10px;background:#070817;border-bottom:1px solid #34436b}
+.logo{font:900 clamp(22px,5vw,38px) Orbitron;letter-spacing:3px;text-shadow:0 0 20px var(--cyan)}
+.logo span{color:var(--pink)}
+.subtitle{font:10px Orbitron;letter-spacing:4px;color:#9aa9cc;margin-top:8px}
+main{max-width:1150px;margin:auto;padding:15px}
+.panel{background:linear-gradient(145deg,#121a31f5,#090d1df5);border:1px solid #334363;border-radius:15px;padding:17px;margin-bottom:14px;box-shadow:0 15px 45px #0008}
+.lobby{max-width:460px;margin:45px auto}
+.section-title,.control-heading{font:700 13px Orbitron;letter-spacing:2px;color:var(--cyan)}
+.lobby h2{text-align:center;font:900 23px Orbitron}
+.lobby p{text-align:center;color:#a4b2cf;font-size:13px}
+input{width:100%;padding:14px;margin:8px 0;background:#080e20;border:1px solid #405274;border-radius:8px;color:white;outline:none}
+.btn{padding:14px;border:0;border-radius:8px;font:800 11px Orbitron;letter-spacing:1px}
+.btn-main{width:100%;background:linear-gradient(90deg,#00d9ff,#5475ff);color:#06101e}
+.btn-secondary{width:100%;background:linear-gradient(90deg,#7937db,#c13cff);color:white}
+.btn-danger{background:linear-gradient(90deg,#c91c54,#ff397c);color:white}
+.status{text-align:center;color:#aab8d6;font-size:12px;margin-top:12px}
+.divider{border:0;border-top:1px solid #30405f;margin:20px 0}
 .topline{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
-.topline small{color:var(--muted);letter-spacing:2px;font-size:10px}
+.topline small{font-size:10px;color:#9aa9c9;letter-spacing:2px}
 .top-actions{display:flex;gap:8px}
-.top-actions button{background:#1a2541;color:white;border:1px solid #35476d;padding:9px 13px;border-radius:7px;font-size:11px}
-.arena-heading{
- text-align:center;font-family:Orbitron,sans-serif;
- letter-spacing:4px;font-size:clamp(17px,4vw,27px);
- margin:20px 0 15px;text-shadow:0 0 15px #00d9ff77;
-}
-.fighter-row{
- display:grid;grid-template-columns:1fr 100px 1fr;
- align-items:center;gap:12px;margin:18px 0;
-}
+.top-actions button{background:#1c2946;color:white;border:1px solid #43577d;border-radius:7px;padding:9px 12px}
+.arena-heading{text-align:center;font:900 clamp(18px,4vw,27px) Orbitron;letter-spacing:3px;margin:20px 0}
+.fighter-row{display:grid;grid-template-columns:1fr 65px 1fr;align-items:center;gap:10px;margin:16px 0}
 .fighter{text-align:center;min-width:0}
-.fighter-name{
- font-family:Orbitron,sans-serif;font-weight:900;
- font-size:clamp(12px,3vw,18px);letter-spacing:2px;
- margin-bottom:9px;overflow-wrap:anywhere;
-}
+.fighter-name{font:900 clamp(12px,3vw,17px) Orbitron;letter-spacing:1px;overflow-wrap:anywhere;margin-bottom:8px}
 .fighter:first-child .fighter-name{color:var(--cyan)}
 .fighter:last-child .fighter-name{color:var(--pink)}
-.health-track{
- height:17px;background:#252b42;border:1px solid #52617c;
- transform:skewX(-12deg);overflow:hidden;
-}
-.health-fill{height:100%;width:100%;transition:width .2s}
-#health0{background:linear-gradient(90deg,#007dff,#00f0ff);box-shadow:0 0 15px #00eaff}
-#health1{background:linear-gradient(90deg,#ff347c,#ff9b48);box-shadow:0 0 15px #ff347c}
-.energy-track{height:5px;background:#252b42;margin-top:7px}
-.energy-fill{height:100%;width:0%;background:linear-gradient(90deg,#7937ff,#e879ff);transition:width .2s}
-.vs{
- font-family:Orbitron,sans-serif;font-weight:900;
- text-align:center;font-size:27px;color:white;
- text-shadow:0 0 15px var(--pink),0 0 20px var(--cyan);
-}
-#arena{
- display:block;width:100%;height:auto;
- border:1px solid #354b70;border-radius:12px;
- background:#070b1b;box-shadow:0 0 35px #00cfff19;
- touch-action:none;
-}
-.arena-status{
- display:flex;justify-content:space-between;gap:8px;
- flex-wrap:wrap;color:#a8b6d5;font-size:11px;
- margin:12px 0;
-}
+.health-track{height:17px;background:#252c43;border:1px solid #63718e;transform:skewX(-10deg);overflow:hidden}
+.health-fill{height:100%;width:100%;transition:width .15s}
+#health0{background:linear-gradient(90deg,#007dff,#00efff)}
+#health1{background:linear-gradient(90deg,#ff347c,#ff9b48)}
+.energy-track{height:5px;background:#28314b;margin-top:6px}
+.energy-fill{height:100%;width:0;background:linear-gradient(90deg,#843cff,#e879ff)}
+.vs{text-align:center;font:900 25px Orbitron;text-shadow:0 0 15px var(--pink)}
+#roundText{text-align:center;font:700 13px Orbitron;letter-spacing:2px;margin:15px}
+#arena{width:100%;height:auto;display:block;background:#080b1b;border:1px solid #465c80;border-radius:10px;touch-action:none}
+.arena-status{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;color:#aebbd5;font-size:10px;margin-top:10px}
 .arena-status strong{color:var(--cyan)}
-#roundText{
- font-family:Orbitron,sans-serif;color:#fff;
- text-align:center;letter-spacing:2px;font-size:13px;
- margin:14px 0;
-}
 #gameStatus{text-align:center;color:var(--cyan);font-size:12px;margin:12px}
-.control-heading{
- font-family:Orbitron,sans-serif;font-size:12px;
- letter-spacing:2px;color:#9bb4dc;margin:20px 0 10px;
-}
-.controls{
- display:grid;grid-template-columns:repeat(4,1fr);gap:9px;
-}
-.controls button{
- min-height:52px;border:1px solid #344b70;
- border-radius:9px;background:linear-gradient(145deg,#172747,#10162a);
- color:white;font-family:Orbitron,sans-serif;
- font-size:10px;font-weight:800;letter-spacing:1px;
- touch-action:none;user-select:none;
-}
-.controls button:active,.controls button.active{
- background:linear-gradient(145deg,#007cba,#5d36bd);
- border-color:var(--cyan);box-shadow:0 0 18px #00d9ff66;
-}
-.controls .special{
- background:linear-gradient(145deg,#6323a9,#c02e8c);
- border-color:#d36bff;
-}
-.info-grid{
- display:grid;grid-template-columns:repeat(3,1fr);gap:9px;
-}
-.info-item{
- background:#0b1327;border:1px solid #253755;
- padding:11px;border-radius:8px;
- font-size:11px;color:#aebbd5;line-height:1.5;
-}
-.info-item b{display:block;color:var(--cyan);margin-bottom:4px}
-.match-bottom{
- display:flex;justify-content:center;align-items:center;
- flex-wrap:wrap;gap:12px;margin-top:24px;
-}
-.room-code-box{
- display:flex;align-items:center;gap:12px;
- padding:11px 14px;border:1px solid var(--cyan);
- background:linear-gradient(110deg,#10233c,#17102c);
- border-radius:9px;box-shadow:0 0 20px #00eaff20;
-}
-.room-code-box span{
- font-family:Orbitron,sans-serif;font-size:9px;
- letter-spacing:1px;color:#9eabc7;
-}
-.room-code-box strong{
- font-family:Orbitron,sans-serif;color:var(--cyan);
- font-size:25px;letter-spacing:7px;
- text-shadow:0 0 12px var(--cyan);
-}
-.room-code-box button{
- border:0;border-radius:6px;padding:9px 11px;
- background:var(--cyan);color:#00121b;
- font-size:10px;font-weight:900;
-}
-#leave{min-height:48px}
-footer{text-align:center;color:#596984;font-size:10px;padding:20px;letter-spacing:2px}
+.control-heading{margin:12px 0}
+.controls{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.controls button{min-height:53px;border:1px solid #43577c;border-radius:9px;background:linear-gradient(145deg,#1c2d4d,#11172b);color:white;font:800 10px Orbitron;letter-spacing:.5px}
+.controls button:active,.controls button.active{background:linear-gradient(145deg,#007dba,#7537b9);border-color:var(--cyan);box-shadow:0 0 15px #00d9ff66}
+.controls .special{background:linear-gradient(145deg,#7625b9,#c22d83);border-color:#e879ff}
+.controls .wrestle{background:linear-gradient(145deg,#8b301c,#c05227);border-color:#ff9c57}
+.info-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.info-item{background:#0b1428;border:1px solid #2c405e;border-radius:8px;padding:10px;font-size:11px;color:#aebbd5}
+.info-item b{display:block;color:var(--cyan);margin-bottom:5px}
+.match-bottom{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:12px;margin-top:20px}
+.room-code-box{display:flex;align-items:center;gap:10px;padding:10px 13px;border:1px solid var(--cyan);border-radius:9px;background:#10213a}
+.room-code-box span{font:9px Orbitron;color:#aab9d5}
+.room-code-box strong{font:900 23px Orbitron;letter-spacing:6px;color:var(--cyan)}
+.room-code-box button{border:0;background:var(--cyan);color:#00131c;padding:9px;border-radius:6px;font-weight:900;font-size:10px}
+#leave{min-height:45px}
+footer{text-align:center;color:#687b9c;padding:20px;font-size:10px;letter-spacing:2px}
 @media(max-width:600px){
- main{padding:10px}
- .panel{padding:13px}
- .fighter-row{grid-template-columns:1fr 45px 1fr;gap:6px}
- .vs{font-size:20px}
+ main{padding:8px}.panel{padding:12px}
  .controls{grid-template-columns:repeat(3,1fr)}
  .controls button{min-height:55px;font-size:9px}
  .info-grid{grid-template-columns:1fr 1fr}
- .room-code-box{gap:8px;padding:9px}
- .room-code-box strong{font-size:21px;letter-spacing:5px}
+ .fighter-row{grid-template-columns:1fr 38px 1fr;gap:5px}
+ .vs{font-size:18px}
+ .room-code-box{gap:7px;padding:9px}
+ .room-code-box strong{font-size:20px;letter-spacing:4px}
 }
 </style>
 </head>
 <body>
-
 <header>
  <div class="logo">TOLTU <span>VS</span> ROBSAN</div>
- <div class="subtitle">NEXT GENERATION CYBER COMBAT</div>
+ <div class="subtitle">WRESTLING CHAMPIONSHIP • ONLINE 1 VS 1</div>
 </header>
-
 <main>
- <section id="lobby" class="panel lobby">
-  <div class="section-title" style="text-align:center">ONLINE BATTLE SYSTEM</div>
-  <h2>ENTER THE ARENA</h2>
-  <p>Challenge your friend in a real-time 1 VS 1 battle.</p>
-  <input id="name" maxlength="18" placeholder="ENTER YOUR FIGHTER NAME">
-  <button id="create" class="btn btn-main">＋ CREATE BATTLE ROOM</button>
-  <hr class="divider">
-  <input id="joinCode" maxlength="4" inputmode="numeric" placeholder="ENTER 4-DIGIT ROOM CODE">
-  <button id="join" class="btn btn-secondary">JOIN FRIEND'S ROOM</button>
-  <div id="lobbyStatus" class="status">CONNECTING TO BATTLE SERVER...</div>
- </section>
+<section id="lobby" class="panel lobby">
+ <div class="section-title" style="text-align:center">CHAMPIONSHIP ONLINE</div>
+ <h2>ENTER THE RING</h2>
+ <p>Challenge your friend in your own wrestling arena.</p>
+ <input id="name" maxlength="18" placeholder="YOUR WRESTLER NAME">
+ <button id="create" class="btn btn-main">＋ CREATE MATCH</button>
+ <hr class="divider">
+ <input id="joinCode" maxlength="4" inputmode="numeric" placeholder="4-DIGIT MATCH CODE">
+ <button id="join" class="btn btn-secondary">JOIN FRIEND'S MATCH</button>
+ <div id="lobbyStatus" class="status">CONNECTING TO SERVER...</div>
+</section>
 
- <section id="gameArea" class="hidden">
-  <div class="panel">
-   <div class="topline">
-    <div>
-     <div class="section-title">CYBER ARENA <span style="color:#fff">/ V3.0</span></div>
-     <small>ONLINE COMBAT SYSTEM</small>
-    </div>
-    <div class="top-actions">
-     <button id="pause">PAUSE</button>
-     <button id="sound">SOUND ON</button>
-    </div>
-   </div>
-
-   <div class="arena-heading">READY TO <span style="color:var(--cyan)">FIGHT?</span></div>
-
-   <div class="fighter-row">
-    <div class="fighter">
-     <div class="fighter-name" id="playerOne">PLAYER 1</div>
-     <div class="health-track"><div class="health-fill" id="health0"></div></div>
-     <div class="energy-track"><div class="energy-fill" id="energy0"></div></div>
-    </div>
-    <div class="vs">VS</div>
-    <div class="fighter">
-     <div class="fighter-name" id="playerTwo">PLAYER 2</div>
-     <div class="health-track"><div class="health-fill" id="health1"></div></div>
-     <div class="energy-track"><div class="energy-fill" id="energy1"></div></div>
-    </div>
-   </div>
-
-   <div id="roundText">ROUND 01 • 90</div>
-   <canvas id="arena" width="900" height="420"></canvas>
-   <div class="arena-status">
-    <span>SERVER: <strong id="serverStatus">CONNECTED</strong></span>
-    <span>MODE: <strong>ONLINE 1V1</strong></span>
-    <span>FPS: <strong>30</strong></span>
-   </div>
-   <div id="gameStatus">WAITING FOR OPPONENT...</div>
+<section id="gameArea" class="hidden">
+ <div class="panel">
+  <div class="topline">
+   <div><div class="section-title">WRESTLING ARENA / V4</div><small>CHAMPIONSHIP MAIN EVENT</small></div>
+   <div class="top-actions"><button id="sound">SOUND ON</button></div>
   </div>
-
-  <div class="panel">
-   <div class="control-heading">YOUR COMBAT CONTROLS</div>
-   <div class="controls">
-    <button data-key="left">◀ LEFT</button>
-    <button data-key="right">RIGHT ▶</button>
-    <button data-key="jump">▲ JUMP</button>
-    <button data-key="dash">DASH</button>
-    <button data-key="punch">PUNCH</button>
-    <button data-key="blast">ENERGY BLAST</button>
-    <button data-key="shield">SHIELD</button>
-    <button class="special" data-key="ultimate">SPECIAL ⚡</button>
-   </div>
-   <p style="color:#8697b8;font-size:11px;line-height:1.7;margin-top:12px">
-    PC: A/D or arrow keys to move, W or Up to jump, F to punch, G to blast, H to shield, Shift to dash and J for special.
-   </p>
+  <div class="arena-heading">MAIN <span style="color:var(--pink)">EVENT</span></div>
+  <div class="fighter-row">
+   <div class="fighter"><div class="fighter-name" id="playerOne">PLAYER 1</div><div class="health-track"><div id="health0" class="health-fill"></div></div><div class="energy-track"><div id="energy0" class="energy-fill"></div></div></div>
+   <div class="vs">VS</div>
+   <div class="fighter"><div class="fighter-name" id="playerTwo">PLAYER 2</div><div class="health-track"><div id="health1" class="health-fill"></div></div><div class="energy-track"><div id="energy1" class="energy-fill"></div></div></div>
   </div>
-
-  <div class="panel">
-   <div class="control-heading">COMBAT INTEL</div>
-   <div class="info-grid">
-    <div class="info-item"><b>PUNCH</b>Close-range attack.</div>
-    <div class="info-item"><b>ENERGY BLAST</b>Long-range attack.</div>
-    <div class="info-item"><b>SHIELD</b>Protect your fighter.</div>
-    <div class="info-item"><b>DASH</b>Quick movement.</div>
-    <div class="info-item"><b>JUMP</b>Avoid incoming attacks.</div>
-    <div class="info-item"><b>SPECIAL</b>Powerful energy attack. Requires 60 energy.</div>
-   </div>
-
-   <div class="match-bottom">
-    <div class="room-code-box">
-     <span>ROOM CODE</span>
-     <strong id="gameRoomCode">----</strong>
-     <button id="copyGameCode">COPY</button>
-    </div>
-    <button id="leave" class="btn btn-danger">LEAVE MATCH</button>
-   </div>
+  <div id="roundText">ROUND 01 • 180</div>
+  <canvas id="arena" width="900" height="540"></canvas>
+  <div class="arena-status">
+   <span>SERVER: <strong id="serverStatus">CONNECTED</strong></span>
+   <span>MODE: <strong>ONLINE 1V1</strong></span>
+   <span>FPS: <strong>30</strong></span>
   </div>
- </section>
+  <div id="gameStatus">WAITING FOR OPPONENT...</div>
+ </div>
+
+ <div class="panel">
+  <div class="control-heading">WRESTLER CONTROLS</div>
+  <div class="controls">
+   <button data-key="left">◀ LEFT</button>
+   <button data-key="right">RIGHT ▶</button>
+   <button data-key="jump">▲ JUMP</button>
+   <button data-key="dash">DASH</button>
+   <button data-key="punch">PUNCH</button>
+   <button data-key="blast">BLAST</button>
+   <button data-key="grapple" class="wrestle">GRAPPLE</button>
+   <button data-key="slam" class="wrestle">BODY SLAM</button>
+   <button data-key="shield">BLOCK</button>
+   <button data-key="ultimate" class="special">SPECIAL ⚡</button>
+   <button data-key="taunt" class="special">TAUNT</button>
+  </div>
+  <p style="color:#91a3c6;font-size:11px;line-height:1.7;margin-top:12px">
+   PC: A/D move • W jump • F punch • G blast • H block • Shift dash • J special • K grapple • L body slam • T taunt.
+  </p>
+ </div>
+
+ <div class="panel">
+  <div class="control-heading">MATCH INFORMATION</div>
+  <div class="info-grid">
+   <div class="info-item"><b>GRAPPLE</b>Grab your opponent at close range.</div>
+   <div class="info-item"><b>BODY SLAM</b>Powerful close-range wrestling attack.</div>
+   <div class="info-item"><b>PUNCH</b>Quick attack.</div>
+   <div class="info-item"><b>BLOCK</b>Defend against attacks.</div>
+   <div class="info-item"><b>SPECIAL</b>Power attack. Requires 60 energy.</div>
+   <div class="info-item"><b>TAUNT</b>Celebrate in front of the crowd.</div>
+  </div>
+  <div class="match-bottom">
+   <div class="room-code-box"><span>ROOM CODE</span><strong id="gameRoomCode">----</strong><button id="copyGameCode">COPY</button></div>
+   <button id="leave" class="btn btn-danger">LEAVE MATCH</button>
+  </div>
+ </div>
+</section>
 </main>
-
-<footer>TOLTU VS ROBSAN • CYBER ARENA V3.0 • FIGHT WITH HONOR</footer>
+<footer>TOLTU VS ROBSAN • YOUR RING • YOUR CHAMPIONSHIP</footer>
 
 <script>
-const socket = io();
-const $ = id => document.getElementById(id);
-const canvas = $("arena");
-const ctx = canvas.getContext("2d");
+const socket=io();
+const $=id=>document.getElementById(id);
+const canvas=$("arena");
+const ctx=canvas.getContext("2d");
+let room="",mySlot=-1,gameState=null,soundOn=true,audioContext=null;
+let keys={},crowdTime=0,particles=[];
+const W=900,H=540,FLOOR=375;
 
-let room = "";
-let mySlot = -1;
-let gameState = null;
-let paused = false;
-let soundOn = true;
-let keys = {};
-let audioContext = null;
-let animationFrame = 0;
-
-function status(text){$("lobbyStatus").textContent=text}
-function gameStatus(text){$("gameStatus").textContent=text}
+function lobbyStatus(t){$("lobbyStatus").textContent=t}
+function gameStatus(t){$("gameStatus").textContent=t}
+function showGame(){$("lobby").classList.add("hidden");$("gameArea").classList.remove("hidden")}
+function setRoomCode(c){room=String(c);$("gameRoomCode").textContent=room}
 
 socket.on("connect",()=>{
  $("serverStatus").textContent="CONNECTED";
- status("CONNECTED. CREATE OR JOIN A BATTLE.");
+ lobbyStatus("CONNECTED. CREATE OR JOIN A MATCH.");
 });
 socket.on("disconnect",()=>{
  $("serverStatus").textContent="OFFLINE";
- status("SERVER CONNECTION LOST");
- gameStatus("CONNECTION LOST. RECONNECTING...");
+ lobbyStatus("SERVER CONNECTION LOST");
+ gameStatus("CONNECTION LOST");
 });
-socket.on("connect_error",()=>{
- status("CANNOT CONNECT TO SERVER");
-});
-
-function showGame(){
- $("lobby").classList.add("hidden");
- $("gameArea").classList.remove("hidden");
-}
-
-function setRoomCode(code){
- room=String(code);
- $("gameRoomCode").textContent=room;
-}
+socket.on("connect_error",()=>lobbyStatus("CANNOT CONNECT TO SERVER"));
 
 $("create").onclick=()=>{
  const name=$("name").value.trim()||"ROBSAN";
- status("CREATING YOUR BATTLE ROOM...");
- socket.emit("room:create",{name},result=>{
-  if(!result||!result.ok){
-   status(result?.error||"ROOM CREATION FAILED");
-   return;
-  }
-  mySlot=result.slot;
-  setRoomCode(result.code);
+ lobbyStatus("CREATING MATCH...");
+ socket.emit("room:create",{name},r=>{
+  if(!r||!r.ok){lobbyStatus(r?.error||"FAILED");return}
+  mySlot=r.slot;setRoomCode(r.code);
   $("playerOne").textContent=name.toUpperCase();
-  showGame();
-  gameStatus("ROOM CREATED. SHARE YOUR 4-DIGIT CODE.");
+  showGame();gameStatus("MATCH CREATED. WAITING FOR YOUR FRIEND.");
  });
 };
-
 $("join").onclick=()=>{
  const name=$("name").value.trim()||"TOLTU";
  const code=$("joinCode").value.trim();
- if(!/^\d{4}$/.test(code)){
-  status("ENTER EXACTLY 4 NUMBERS.");
-  return;
- }
- status("JOINING BATTLE...");
- socket.emit("room:join",{name,code},result=>{
-  if(!result||!result.ok){
-   status(result?.error||"COULD NOT JOIN ROOM");
-   return;
-  }
-  mySlot=result.slot;
-  setRoomCode(result.code);
+ if(!/^\d{4}$/.test(code)){lobbyStatus("ENTER EXACTLY FOUR NUMBERS.");return}
+ lobbyStatus("JOINING MATCH...");
+ socket.emit("room:join",{name,code},r=>{
+  if(!r||!r.ok){lobbyStatus(r?.error||"JOIN FAILED");return}
+  mySlot=r.slot;setRoomCode(r.code);
   $("playerTwo").textContent=name.toUpperCase();
-  showGame();
-  gameStatus("JOINED. PREPARE FOR BATTLE!");
+  showGame();gameStatus("JOINED THE RING. GET READY!");
  });
 };
-
 $("copyGameCode").onclick=async()=>{
  if(!room)return;
- try{
-  await navigator.clipboard.writeText(room);
-  $("copyGameCode").textContent="COPIED";
- }catch(e){
-  prompt("Copy your 4-digit room code:",room);
- }
- setTimeout(()=>$("copyGameCode").textContent="COPY",1600);
+ try{await navigator.clipboard.writeText(room);$("copyGameCode").textContent="COPIED"}
+ catch(e){prompt("Copy your room code",room)}
+ setTimeout(()=>$("copyGameCode").textContent="COPY",1500);
 };
-
-socket.on("room:update",data=>{
- if(!data||!data.players)return;
- if(data.players[0])$("playerOne").textContent=data.players[0].name.toUpperCase();
- if(data.players[1])$("playerTwo").textContent=data.players[1].name.toUpperCase();
- if(data.players[0]&&data.players[1]){
-  gameStatus("BOTH FIGHTERS CONNECTED. GET READY!");
- }else{
-  gameStatus("WAITING FOR YOUR OPPONENT...");
- }
+socket.on("room:update",d=>{
+ if(!d?.players)return;
+ if(d.players[0])$("playerOne").textContent=d.players[0].name.toUpperCase();
+ if(d.players[1])$("playerTwo").textContent=d.players[1].name.toUpperCase();
+ gameStatus(d.players[0]&&d.players[1]?"BOTH WRESTLERS READY!":"WAITING FOR OPPONENT...");
 });
-
 socket.on("game:start",()=>{
- gameStatus("FIGHT! SHOW YOUR SKILLS!");
- playTone(520,.12);
- setTimeout(()=>playTone(720,.15),150);
+ gameStatus("THE MATCH HAS BEGUN!");
+ tone(500,.15);setTimeout(()=>tone(750,.2),180);
 });
-
-socket.on("game:state",state=>{
- gameState=state;
- updateHUD(state);
+socket.on("game:state",s=>{
+ gameState=s;
+ updateHUD(s);
 });
-
-socket.on("game:over",data=>{
- gameStatus("BATTLE OVER • WINNER: "+(data?.winner||"DRAW"));
- playTone(260,.3);
+socket.on("game:over",d=>{
+ gameStatus("MATCH OVER • WINNER: "+(d?.winner||"DRAW"));
+ tone(250,.4);
 });
+socket.on("player:left",()=>gameStatus("YOUR OPPONENT LEFT THE MATCH."));
 
-socket.on("player:left",()=>{
- gameStatus("YOUR OPPONENT LEFT THE BATTLE.");
-});
-
-function updateHUD(state){
- if(!state.players)return;
- state.players.forEach((p,i)=>{
+function updateHUD(s){
+ if(!s.players)return;
+ s.players.forEach((p,i)=>{
   if(!p)return;
   $("health"+i).style.width=Math.max(0,p.hp)+"%";
   $("energy"+i).style.width=Math.max(0,p.energy)+"%";
-  if(p.name){
-   $("player"+(i===0?"One":"Two")).textContent=p.name.toUpperCase();
-  }
+  if(p.name)$("player"+(i===0?"One":"Two")).textContent=p.name.toUpperCase();
  });
- const seconds=Math.ceil(state.time||0);
- $("roundText").textContent="ROUND "+String(state.round||1).padStart(2,"0")+" • "+seconds+" SECONDS";
+ $("roundText").textContent="ROUND "+String(s.round||1).padStart(2,"0")+" • "+Math.ceil(s.time||0)+" SECONDS";
 }
-
-function playTone(freq,duration){
+function tone(freq,duration){
  if(!soundOn)return;
  try{
   audioContext=audioContext||new(window.AudioContext||window.webkitAudioContext)();
-  const osc=audioContext.createOscillator();
-  const gain=audioContext.createGain();
-  osc.frequency.value=freq;
-  osc.type="sawtooth";
-  gain.gain.setValueAtTime(.04,audioContext.currentTime);
-  gain.gain.exponentialRampToValueAtTime(.001,audioContext.currentTime+duration);
-  osc.connect(gain);gain.connect(audioContext.destination);
-  osc.start();osc.stop(audioContext.currentTime+duration);
+  const o=audioContext.createOscillator(),g=audioContext.createGain();
+  o.frequency.value=freq;o.type="triangle";
+  g.gain.setValueAtTime(.04,audioContext.currentTime);
+  g.gain.exponentialRampToValueAtTime(.001,audioContext.currentTime+duration);
+  o.connect(g);g.connect(audioContext.destination);
+  o.start();o.stop(audioContext.currentTime+duration);
  }catch(e){}
 }
-
 $("sound").onclick=()=>{
  soundOn=!soundOn;
  $("sound").textContent=soundOn?"SOUND ON":"SOUND OFF";
 };
 
-$("pause").onclick=()=>{
- paused=!paused;
- $("pause").textContent=paused?"RESUME":"PAUSE";
- gameStatus(paused?"LOCAL DISPLAY PAUSED":"BATTLE DISPLAY RESUMED");
-};
-
 const keyMap={
- a:"left",ArrowLeft:"left",
- d:"right",ArrowRight:"right",
- w:"jump",ArrowUp:"jump",
- f:"punch",g:"blast",h:"shield",
- j:"ultimate",Shift:"dash"
+ a:"left",ArrowLeft:"left",d:"right",ArrowRight:"right",
+ w:"jump",ArrowUp:"jump",f:"punch",g:"blast",h:"shield",
+ j:"ultimate",Shift:"dash",k:"grapple",l:"slam",t:"taunt"
 };
-
 function sendInput(action,pressed){
- if(mySlot===-1||!room)return;
+ if(mySlot<0||!room)return;
  socket.emit("player:input",{action,pressed});
 }
-
 window.addEventListener("keydown",e=>{
- const action=keyMap[e.key];
- if(!action)return;
- e.preventDefault();
- if(keys[action])return;
- keys[action]=true;
- sendInput(action,true);
+ const a=keyMap[e.key];
+ if(!a||e.repeat)return;
+ e.preventDefault();keys[a]=true;sendInput(a,true);
 });
 window.addEventListener("keyup",e=>{
- const action=keyMap[e.key];
- if(!action)return;
- e.preventDefault();
- keys[action]=false;
- sendInput(action,false);
+ const a=keyMap[e.key];if(!a)return;
+ e.preventDefault();keys[a]=false;sendInput(a,false);
 });
 window.addEventListener("blur",()=>{
- Object.keys(keys).forEach(action=>{
-  if(keys[action])sendInput(action,false);
-  keys[action]=false;
- });
+ Object.keys(keys).forEach(a=>{if(keys[a])sendInput(a,false)});
+ keys={};
 });
-
-document.querySelectorAll("[data-key]").forEach(button=>{
- const action=button.dataset.key;
+document.querySelectorAll("[data-key]").forEach(b=>{
+ const a=b.dataset.key;
  const down=e=>{
   e.preventDefault();
-  button.classList.add("active");
-  sendInput(action,true);
+  if(b.classList.contains("active"))return;
+  b.classList.add("active");sendInput(a,true);
  };
  const up=e=>{
-  e.preventDefault();
-  button.classList.remove("active");
-  sendInput(action,false);
+  e.preventDefault();b.classList.remove("active");sendInput(a,false);
  };
- button.addEventListener("pointerdown",down);
- button.addEventListener("pointerup",up);
- button.addEventListener("pointercancel",up);
- button.addEventListener("pointerleave",up);
+ b.addEventListener("pointerdown",down);
+ b.addEventListener("pointerup",up);
+ b.addEventListener("pointercancel",up);
+ b.addEventListener("lostpointercapture",up);
+ b.addEventListener("contextmenu",e=>e.preventDefault());
 });
-
 $("leave").onclick=()=>{
  if(room)socket.emit("room:leave");
- room="";
- mySlot=-1;
- gameState=null;
- keys={};
+ room="";mySlot=-1;gameState=null;keys={};
  $("gameRoomCode").textContent="----";
  $("gameArea").classList.add("hidden");
  $("lobby").classList.remove("hidden");
- gameStatus("YOU LEFT THE BATTLE.");
+ lobbyStatus("YOU LEFT THE MATCH.");
 };
 
-function drawBackground(){
- const g=ctx.createLinearGradient(0,0,0,420);
- g.addColorStop(0,"#111b3c");
- g.addColorStop(.6,"#11102b");
- g.addColorStop(1,"#060816");
- ctx.fillStyle=g;ctx.fillRect(0,0,900,420);
-
- // Neon skyline
- for(let i=0;i<18;i++){
-  const x=i*55;
-  const h=45+(i*37%100);
-  ctx.fillStyle=i%2?"#101a39":"#151330";
-  ctx.fillRect(x,300-h,42,h);
-  ctx.fillStyle="#00d9ff";
-  for(let y=310-h;y<295;y+=17){
-   ctx.fillRect(x+9,y,4,5);
-   ctx.fillRect(x+25,y,4,5);
+/* ARENA DRAWING */
+function rect(x,y,w,h,c){
+ ctx.fillStyle=c;ctx.fillRect(x,y,w,h);
+}
+function line(x1,y1,x2,y2,c,width=2){
+ ctx.strokeStyle=c;ctx.lineWidth=width;ctx.beginPath();
+ ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();
+}
+function drawCrowd(){
+ const colors=["#e8e8ff","#ff397c","#00eaff","#f5bc55","#a855f7","#72ffb2"];
+ for(let row=0;row<3;row++){
+  for(let i=0;i<46;i++){
+   const x=i*21-5+(row%2)*9;
+   const y=145+row*38+Math.sin(i*2+crowdTime*2+row)*3;
+   const c=colors[(i*7+row*3)%colors.length];
+   ctx.fillStyle="#10162b";
+   ctx.beginPath();ctx.arc(x,y+10,7,0,Math.PI*2);ctx.fill();
+   ctx.fillStyle=c;
+   ctx.beginPath();ctx.arc(x,y,5,0,Math.PI*2);ctx.fill();
+   ctx.fillStyle="#283451";
+   ctx.fillRect(x-5,y+15,10,12);
+   if((i+row)%5===0){
+    line(x-5,y+16,x-12,y+5,c,2);
+    line(x+5,y+16,x+12,y+5,c,2);
+   }
   }
  }
+}
+function drawArena(){
+ const sky=ctx.createLinearGradient(0,0,0,400);
+ sky.addColorStop(0,"#080d27");sky.addColorStop(.55,"#222042");sky.addColorStop(1,"#17162b");
+ ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
 
- // Digital floor
- ctx.strokeStyle="#153d68";
- ctx.lineWidth=1;
- for(let i=0;i<=18;i++){
-  const x=i*50;
-  ctx.beginPath();ctx.moveTo(450,320);ctx.lineTo(x,420);ctx.stroke();
+ // Stadium lights
+ for(let i=0;i<5;i++){
+  const x=80+i*185;
+  ctx.fillStyle="#d7f9ff";
+  ctx.shadowColor="#00dfff";ctx.shadowBlur=20;
+  ctx.beginPath();ctx.arc(x,35,8,0,Math.PI*2);ctx.fill();
+  ctx.shadowBlur=0;
+  ctx.fillStyle="#00cfff12";
+  ctx.beginPath();ctx.moveTo(x-8,42);ctx.lineTo(x-100,330);ctx.lineTo(x+100,330);ctx.closePath();ctx.fill();
  }
- for(let y=340;y<420;y+=15){
-  ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(900,y);ctx.stroke();
- }
+ drawCrowd();
 
- ctx.fillStyle="#0a1830";
- ctx.fillRect(0,320,900,100);
- ctx.strokeStyle="#00eaff";
- ctx.shadowColor="#00eaff";
- ctx.shadowBlur=12;
- ctx.beginPath();ctx.moveTo(0,320);ctx.lineTo(900,320);ctx.stroke();
- ctx.shadowBlur=0;
+ // Stadium banner
+ rect(0,245,W,17,"#080c1e");
+ ctx.font="900 13px Orbitron";ctx.textAlign="center";
+ ctx.fillStyle="#00eaff";ctx.fillText("TOLTU VS ROBSAN • WRESTLING CHAMPIONSHIP",450,257);
+
+ // Ring floor
+ ctx.save();
+ ctx.shadowColor="#00eaff";ctx.shadowBlur=15;
+ rect(85,285,730,145,"#161e37");
+ ctx.restore();
+ rect(100,294,700,118,"#d6d7df");
+ rect(107,301,686,104,"#f1f0e9");
+ // Mat markings
+ ctx.strokeStyle="#aeb3c4";ctx.lineWidth=2;
+ ctx.strokeRect(130,318,640,70);
+ ctx.beginPath();ctx.arc(450,353,45,0,Math.PI*2);ctx.stroke();
+ ctx.font="900 12px Orbitron";ctx.fillStyle="#a0a5b7";
+ ctx.fillText("CHAMPIONSHIP",450,357);
+
+ // Ring apron
+ rect(85,412,730,35,"#101a36");
+ ctx.strokeStyle="#00dfff";ctx.lineWidth=3;ctx.strokeRect(85,412,730,35);
+ ctx.font="900 15px Orbitron";ctx.fillStyle="#00eaff";
+ ctx.fillText("TOLTU VS ROBSAN",450,435);
+
+ // Corner posts
+ const posts=[85,815];
+ posts.forEach(x=>{
+  rect(x-8,274,16,173,"#68758e");
+  rect(x-12,274,24,14,"#e8f1ff");
+  rect(x-12,430,24,17,"#c6d0e5");
+ });
+
+ // Ring ropes
+ const ropeY=[300,338,376];
+ ropeY.forEach((y,i)=>{
+  ctx.strokeStyle=i===1?"#f5f6ff":"#e52f73";
+  ctx.lineWidth=5;
+  ctx.shadowColor=i===1?"#fff":"#ff347c";
+  ctx.shadowBlur=8;
+  line(90,y,810,y,ctx.strokeStyle,5);
+  ctx.shadowBlur=0;
+ });
+ // Corner turnbuckles
+ for(const x of [92,808]){
+  for(const y of ropeY){
+   ctx.fillStyle="#d9e4f4";
+   ctx.beginPath();ctx.arc(x,y,8,0,Math.PI*2);ctx.fill();
+  }
+ }
+ // Audience barriers
+ rect(0,450,W,90,"#080c1b");
+ ctx.font="900 19px Orbitron";ctx.fillStyle="#ff347c";
+ ctx.fillText("FIGHT!  FIGHT!  FIGHT!",450,490);
+ ctx.font="10px Inter";ctx.fillStyle="#9baaca";
+ ctx.fillText("LIVE CROWD • MAIN EVENT • WRESTLING ARENA",450,515);
 }
 
-function drawFighter(p,index){
+/* HUMAN WRESTLER DRAWING */
+function drawLimb(x1,y1,x2,y2,width,color){
+ ctx.strokeStyle="#171b2b";ctx.lineWidth=width+5;ctx.lineCap="round";
+ ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();
+ ctx.strokeStyle=color;ctx.lineWidth=width;
+ ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();
+}
+function drawWrestler(p,index){
  const x=p.x;
- const floor=p.y;
- const color=index===0?"#00eaff":"#ff347c";
- const dark=index===0?"#07527d":"#701b54";
+ const foot=p.y;
+ const primary=index===0?"#08c9ef":"#f12f75";
+ const secondary=index===0?"#075b83":"#781c4a";
+ const skin=index===0?"#bd805f":"#a66a4c";
  const facing=p.facing||1;
+ const walk=(p.action==="walk"||p.action==="dash")?Math.sin(p.animation*9)*12:Math.sin(p.animation*2)*2;
+ const jumping=p.y<FLOOR-5;
+ const punching=p.action==="punch"||p.action==="slam";
+ const attacking=p.action==="blast"||p.action==="ultimate";
+ const taunting=p.action==="taunt";
  const hit=p.hitFlash>0;
+ const crouch=p.action==="fall"||p.action==="grabbed";
+ const legMove=jumping?0:walk;
 
  ctx.save();
- ctx.translate(x,floor);
+ ctx.translate(x,foot);
  ctx.scale(facing,1);
 
- // Ground shadow
+ // Shadow
  ctx.fillStyle="#0009";
- ctx.beginPath();ctx.ellipse(0,0,37,7,0,0,Math.PI*2);ctx.fill();
+ ctx.beginPath();ctx.ellipse(0,2,34,8,0,0,Math.PI*2);ctx.fill();
 
- // Fighter glow
- ctx.shadowColor=color;
- ctx.shadowBlur=hit?28:13;
+ // Legs with boots
+ let hipY=-65;
+ let leftFootX=-13+legMove;
+ let rightFootX=13-legMove;
+ if(jumping){leftFootX=-24;rightFootX=22}
+ if(crouch){hipY=-48;leftFootX=-22;rightFootX=20}
 
- // Legs
- ctx.fillStyle=dark;
- ctx.fillRect(-17,-38,13,38);
- ctx.fillRect(5,-38,13,38);
- ctx.fillStyle=color;
- ctx.fillRect(-18,-9,16,7);
- ctx.fillRect(4,-9,18,7);
+ drawLimb(-10,hipY,leftFootX,-30,13,secondary);
+ drawLimb(10,hipY,rightFootX,-30,13,secondary);
+ // Knee pads
+ ctx.fillStyle=primary;
+ ctx.beginPath();ctx.arc(leftFootX,-37,7,0,Math.PI*2);ctx.fill();
+ ctx.beginPath();ctx.arc(rightFootX,-37,7,0,Math.PI*2);ctx.fill();
+ // Boots
+ ctx.fillStyle="#111523";
+ ctx.beginPath();ctx.roundRect(leftFootX-12,-34,24,12,4);ctx.fill();
+ ctx.beginPath();ctx.roundRect(rightFootX-12,-34,24,12,4);ctx.fill();
+ ctx.fillStyle=primary;
+ ctx.fillRect(leftFootX-8,-30,13,3);
+ ctx.fillRect(rightFootX-8,-30,13,3);
 
- // Body armor
- ctx.fillStyle=hit?"#ffffff":dark;
+ // Torso
+ const torsoY=crouch?-88:-112;
+ ctx.fillStyle=hit?"#fff":secondary;
  ctx.beginPath();
- ctx.moveTo(-23,-94);ctx.lineTo(19,-94);
- ctx.lineTo(26,-43);ctx.lineTo(-22,-43);
+ ctx.moveTo(-23,torsoY+7);ctx.lineTo(23,torsoY+7);
+ ctx.lineTo(20,-65);ctx.lineTo(-20,-65);
  ctx.closePath();ctx.fill();
+ ctx.fillStyle=primary;
+ ctx.beginPath();ctx.moveTo(-20,torsoY+8);ctx.lineTo(20,torsoY+8);
+ ctx.lineTo(15,-82);ctx.lineTo(-15,-82);ctx.closePath();ctx.fill();
+ // Chest details
+ ctx.fillStyle="#111a30";
+ ctx.fillRect(-10,torsoY+18,20,19);
+ ctx.fillStyle="#f7f4e9";
+ ctx.font="900 8px Orbitron";ctx.textAlign="center";
+ ctx.fillText(index===0?"T":"R",0,torsoY+31);
 
- ctx.strokeStyle=color;ctx.lineWidth=3;
- ctx.strokeRect(-20,-90,40,43);
-
- // Chest light
- ctx.fillStyle=color;
- ctx.fillRect(-5,-82,13,5);
- ctx.fillRect(-5,-70,13,3);
+ // Neck
+ ctx.fillStyle=skin;ctx.fillRect(-7,torsoY-3,14,13);
 
  // Arms
- ctx.fillStyle=color;
- ctx.fillRect(-29,-89,10,34);
- ctx.fillRect(19,-89,12,34);
+ let armL=[-24,torsoY+13,-35,-80+walk*.3];
+ let armR=[24,torsoY+13,35,-80-walk*.3];
+ if(punching)armR=[24,torsoY+13,58,-94];
+ if(attacking)armR=[24,torsoY+13,55,-105];
+ if(taunting)armR=[24,torsoY+13,32,-151];
+ if(p.shield){armL=[-24,torsoY+13,-12,-104];armR=[24,torsoY+13,12,-104]}
+ drawLimb(...armL,12,skin);
+ drawLimb(...armR,12,skin);
 
- // Head
- ctx.fillStyle="#10182c";
- ctx.beginPath();ctx.arc(0,-111,23,0,Math.PI*2);ctx.fill();
- ctx.strokeStyle=color;ctx.lineWidth=3;ctx.stroke();
+ // Wrist bands
+ ctx.fillStyle=primary;
+ ctx.fillRect(armL[2]-5,armL[3]-5,12,7);
+ ctx.fillRect(armR[2]-5,armR[3]-5,12,7);
 
- // Visor
- ctx.fillStyle=color;
- ctx.shadowBlur=15;
- ctx.fillRect(5,-117,15,7);
- ctx.fillRect(5,-105,10,3);
-
- // Action effect
- if(p.action==="punch"||p.action==="blast"||p.action==="ultimate"){
-  ctx.fillStyle=p.action==="ultimate"?"#e879ff":color;
-  ctx.shadowBlur=25;
-  ctx.beginPath();
-  ctx.arc(43,-79,p.action==="ultimate"?27:15,0,Math.PI*2);
-  ctx.fill();
+ // Hands
+ for(const a of [armL,armR]){
+  ctx.fillStyle=skin;
+  ctx.beginPath();ctx.arc(a[2],a[3],8,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle="#f4e6da";
+  ctx.beginPath();ctx.arc(a[2]+2,a[3]-2,3,0,Math.PI*2);ctx.fill();
  }
+
+ // Head and face
+ const headY=torsoY-20;
+ ctx.fillStyle=skin;
+ ctx.beginPath();ctx.ellipse(0,headY,17,21,0,0,Math.PI*2);ctx.fill();
+
+ // Hair
+ ctx.fillStyle=index===0?"#172239":"#241421";
+ ctx.beginPath();ctx.arc(0,headY-8,17,Math.PI,Math.PI*2);ctx.fill();
+ ctx.fillRect(-16,headY-9,5,10);
+
+ // Ear
+ ctx.fillStyle=skin;
+ ctx.beginPath();ctx.arc(-17,headY,4,0,Math.PI*2);ctx.fill();
+ ctx.beginPath();ctx.arc(17,headY,4,0,Math.PI*2);ctx.fill();
+
+ // Face features
+ ctx.fillStyle="#211923";
+ ctx.beginPath();ctx.arc(6,headY-3,2,0,Math.PI*2);ctx.fill();
+ ctx.beginPath();ctx.arc(-6,headY-3,2,0,Math.PI*2);ctx.fill();
+ ctx.strokeStyle="#613a32";ctx.lineWidth=2;
+ ctx.beginPath();ctx.moveTo(-5,headY+8);ctx.lineTo(5,headY+8);ctx.stroke();
+
+ // Headband
+ ctx.fillStyle=primary;
+ ctx.fillRect(-15,headY-11,30,4);
+
+ // Shield visual
  if(p.shield){
-  ctx.strokeStyle="#8a75ff";
-  ctx.lineWidth=5;
-  ctx.beginPath();ctx.arc(0,-76,48,-1.4,1.4);ctx.stroke();
+  ctx.strokeStyle="#8c7aff";ctx.lineWidth=4;ctx.shadowColor="#9a7cff";ctx.shadowBlur=15;
+  ctx.beginPath();ctx.arc(0,-99,57,-1.5,1.5);ctx.stroke();ctx.shadowBlur=0;
+ }
+
+ // Attack effects
+ if(punching||attacking){
+  ctx.fillStyle=attacking?"#d879ff":"#fff1a6";
+  ctx.shadowColor=primary;ctx.shadowBlur=20;
+  ctx.beginPath();ctx.arc(62,-95,attacking?23:12,0,Math.PI*2);ctx.fill();
+  ctx.shadowBlur=0;
+ }
+ if(p.action==="slam"){
+  ctx.strokeStyle="#fff";ctx.lineWidth=4;
+  ctx.beginPath();ctx.arc(0,-60,48,0,Math.PI*2);ctx.stroke();
+ }
+ if(taunting){
+  ctx.fillStyle="#ffe16b";ctx.font="900 13px Orbitron";
+  ctx.textAlign="center";ctx.fillText("LET'S GO!",0,-178);
  }
  ctx.restore();
 }
 
-function drawGame(){
- ctx.clearRect(0,0,900,420);
- drawBackground();
-
- if(gameState&&gameState.players){
-  gameState.players.forEach((p,i)=>{
-   if(p)drawFighter(p,i);
+function drawParticles(){
+ for(let i=particles.length-1;i>=0;i--){
+  const p=particles[i];
+  p.x+=p.vx;p.y+=p.vy;p.life--;
+  ctx.globalAlpha=Math.max(0,p.life/30);
+  ctx.fillStyle=p.color;
+  ctx.beginPath();ctx.arc(p.x,p.y,p.size,0,Math.PI*2);ctx.fill();
+  if(p.life<=0)particles.splice(i,1);
+ }
+ ctx.globalAlpha=1;
+}
+function addCrowdParticles(){
+ if(Math.random()<.12){
+  particles.push({
+   x:Math.random()*900,y:100+Math.random()*140,
+   vx:(Math.random()-.5)*1.5,vy:-Math.random()*1.5,
+   life:20+Math.random()*20,size:1+Math.random()*3,
+   color:Math.random()>.5?"#00eaff":"#ff347c"
   });
+ }
+}
+function drawGame(){
+ crowdTime+=.035;
+ ctx.clearRect(0,0,W,H);
+ drawArena();
+ addCrowdParticles();
+ drawParticles();
+
+ if(gameState?.players){
+  gameState.players.forEach((p,i)=>{if(p)drawWrestler(p,i)});
  }else{
-  drawFighter({x:180,y:320,facing:1,action:"idle"},0);
-  drawFighter({x:675,y:320,facing:-1,action:"idle"},1);
+  drawWrestler({x:245,y:FLOOR,facing:1,action:"idle",animation:crowdTime},0);
+  drawWrestler({x:655,y:FLOOR,facing:-1,action:"idle",animation:crowdTime},1);
  }
 
  if(gameState?.over){
-  ctx.fillStyle="#050611bb";
-  ctx.fillRect(0,0,900,420);
-  ctx.textAlign="center";
-  ctx.font="900 48px Orbitron,Arial";
-  ctx.fillStyle="#00eaff";
-  ctx.fillText("BATTLE OVER",450,210);
+  ctx.fillStyle="#050611c9";ctx.fillRect(0,0,W,H);
+  ctx.textAlign="center";ctx.font="900 48px Orbitron";
+  ctx.fillStyle="#00eaff";ctx.fillText("MATCH OVER",450,240);
  }
- animationFrame=requestAnimationFrame(drawGame);
+ requestAnimationFrame(drawGame);
 }
 drawGame();
 </script>
